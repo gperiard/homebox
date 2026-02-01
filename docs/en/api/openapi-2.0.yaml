@@ -362,6 +362,11 @@ definitions:
         items:
           $ref: '#/definitions/ent.MaintenanceEntry'
         type: array
+      maintenance_plans:
+        description: MaintenancePlans holds the value of the maintenance_plans edge.
+        items:
+          $ref: '#/definitions/ent.MaintenancePlan'
+        type: array
       parent:
         allOf:
         - $ref: '#/definitions/ent.Item'
@@ -576,6 +581,10 @@ definitions:
       item_id:
         description: ItemID holds the value of the "item_id" field.
         type: string
+      maintenance_plan_id:
+        description: MaintenancePlanID holds the value of the "maintenance_plan_id"
+          field.
+        type: string
       name:
         description: Name holds the value of the "name" field.
         type: string
@@ -588,6 +597,55 @@ definitions:
     type: object
   ent.MaintenanceEntryEdges:
     properties:
+      item:
+        allOf:
+        - $ref: '#/definitions/ent.Item'
+        description: Item holds the value of the item edge.
+      maintenance_plan:
+        allOf:
+        - $ref: '#/definitions/ent.MaintenancePlan'
+        description: MaintenancePlan holds the value of the maintenance_plan edge.
+    type: object
+  ent.MaintenancePlan:
+    properties:
+      active:
+        description: Active holds the value of the "active" field.
+        type: boolean
+      cost:
+        description: Cost holds the value of the "cost" field.
+        type: number
+      created_at:
+        description: CreatedAt holds the value of the "created_at" field.
+        type: string
+      description:
+        description: Description holds the value of the "description" field.
+        type: string
+      edges:
+        allOf:
+        - $ref: '#/definitions/ent.MaintenancePlanEdges'
+        description: |-
+          Edges holds the relations/edges for other nodes in the graph.
+          The values are being populated by the MaintenancePlanQuery when eager-loading is set.
+      id:
+        description: ID of the ent.
+        type: string
+      interval_days:
+        description: IntervalDays holds the value of the "interval_days" field.
+        type: integer
+      name:
+        description: Name holds the value of the "name" field.
+        type: string
+      updated_at:
+        description: UpdatedAt holds the value of the "updated_at" field.
+        type: string
+    type: object
+  ent.MaintenancePlanEdges:
+    properties:
+      entries:
+        description: Entries holds the value of the entries edge.
+        items:
+          $ref: '#/definitions/ent.MaintenanceEntry'
+        type: array
       item:
         allOf:
         - $ref: '#/definitions/ent.Item'
@@ -1457,6 +1515,10 @@ definitions:
         type: string
       id:
         type: string
+      itemId:
+        type: string
+      maintenancePlanId:
+        type: string
       name:
         type: string
       scheduledDate:
@@ -1505,7 +1567,11 @@ definitions:
         type: string
       itemID:
         type: string
+      itemId:
+        type: string
       itemName:
+        type: string
+      maintenancePlanId:
         type: string
       name:
         type: string
@@ -1522,6 +1588,70 @@ definitions:
     - MaintenanceFilterStatusScheduled
     - MaintenanceFilterStatusCompleted
     - MaintenanceFilterStatusBoth
+  repo.MaintenancePlan:
+    properties:
+      active:
+        type: boolean
+      cost:
+        example: "0"
+        type: string
+      createdAt:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      intervalDays:
+        type: integer
+      itemId:
+        type: string
+      name:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  repo.MaintenancePlanCreate:
+    properties:
+      active:
+        type: boolean
+      cost:
+        example: "0"
+        minimum: 0
+        type: string
+      description:
+        maxLength: 2500
+        type: string
+      firstScheduledDate:
+        type: string
+      intervalDays:
+        minimum: 1
+        type: integer
+      name:
+        maxLength: 255
+        type: string
+    required:
+    - firstScheduledDate
+    - intervalDays
+    - name
+    type: object
+  repo.MaintenancePlanUpdate:
+    properties:
+      active:
+        type: boolean
+      cost:
+        example: "0"
+        minimum: 0
+        type: string
+      description:
+        maxLength: 2500
+        type: string
+      intervalDays:
+        minimum: 1
+        type: integer
+      name:
+        maxLength: 255
+        type: string
+    type: object
   repo.NotifierCreate:
     properties:
       isActive:
@@ -2706,6 +2836,130 @@ paths:
       summary: Create Maintenance Entry
       tags:
       - Item Maintenance
+  /v1/items/{id}/maintenance/plans:
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/repo.MaintenancePlan'
+            type: array
+      security:
+      - Bearer: []
+      summary: Get All Maintenance Plans for Item
+      tags:
+      - Maintenance
+    post:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Plan Data
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.MaintenancePlanCreate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.MaintenancePlan'
+      security:
+      - Bearer: []
+      summary: Create Maintenance Plan
+      tags:
+      - Maintenance
+  /v1/items/{id}/maintenance/plans/{planId}:
+    delete:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Plan ID
+        in: path
+        name: planId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Delete Maintenance Plan
+      tags:
+      - Maintenance
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Plan ID
+        in: path
+        name: planId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.MaintenancePlan'
+      security:
+      - Bearer: []
+      summary: Get Maintenance Plan
+      tags:
+      - Maintenance
+    patch:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Plan ID
+        in: path
+        name: planId
+        required: true
+        type: string
+      - description: Plan Data
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.MaintenancePlanUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.MaintenancePlan'
+      security:
+      - Bearer: []
+      summary: Update Maintenance Plan
+      tags:
+      - Maintenance
   /v1/items/{id}/path:
     get:
       parameters:
