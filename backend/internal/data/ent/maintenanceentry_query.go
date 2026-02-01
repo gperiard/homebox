@@ -14,17 +14,19 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/item"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceplan"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 )
 
 // MaintenanceEntryQuery is the builder for querying MaintenanceEntry entities.
 type MaintenanceEntryQuery struct {
 	config
-	ctx        *QueryContext
-	order      []maintenanceentry.OrderOption
-	inters     []Interceptor
-	predicates []predicate.MaintenanceEntry
-	withItem   *ItemQuery
+	ctx                 *QueryContext
+	order               []maintenanceentry.OrderOption
+	inters              []Interceptor
+	predicates          []predicate.MaintenanceEntry
+	withItem            *ItemQuery
+	withMaintenancePlan *MaintenancePlanQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -76,6 +78,28 @@ func (_q *MaintenanceEntryQuery) QueryItem() *ItemQuery {
 			sqlgraph.From(maintenanceentry.Table, maintenanceentry.FieldID, selector),
 			sqlgraph.To(item.Table, item.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, maintenanceentry.ItemTable, maintenanceentry.ItemColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryMaintenancePlan chains the current query on the "maintenance_plan" edge.
+func (_q *MaintenanceEntryQuery) QueryMaintenancePlan() *MaintenancePlanQuery {
+	query := (&MaintenancePlanClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(maintenanceentry.Table, maintenanceentry.FieldID, selector),
+			sqlgraph.To(maintenanceplan.Table, maintenanceplan.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, maintenanceentry.MaintenancePlanTable, maintenanceentry.MaintenancePlanColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -270,12 +294,13 @@ func (_q *MaintenanceEntryQuery) Clone() *MaintenanceEntryQuery {
 		return nil
 	}
 	return &MaintenanceEntryQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]maintenanceentry.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.MaintenanceEntry{}, _q.predicates...),
-		withItem:   _q.withItem.Clone(),
+		config:              _q.config,
+		ctx:                 _q.ctx.Clone(),
+		order:               append([]maintenanceentry.OrderOption{}, _q.order...),
+		inters:              append([]Interceptor{}, _q.inters...),
+		predicates:          append([]predicate.MaintenanceEntry{}, _q.predicates...),
+		withItem:            _q.withItem.Clone(),
+		withMaintenancePlan: _q.withMaintenancePlan.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -290,6 +315,17 @@ func (_q *MaintenanceEntryQuery) WithItem(opts ...func(*ItemQuery)) *Maintenance
 		opt(query)
 	}
 	_q.withItem = query
+	return _q
+}
+
+// WithMaintenancePlan tells the query-builder to eager-load the nodes that are connected to
+// the "maintenance_plan" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *MaintenanceEntryQuery) WithMaintenancePlan(opts ...func(*MaintenancePlanQuery)) *MaintenanceEntryQuery {
+	query := (&MaintenancePlanClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withMaintenancePlan = query
 	return _q
 }
 
@@ -371,8 +407,9 @@ func (_q *MaintenanceEntryQuery) sqlAll(ctx context.Context, hooks ...queryHook)
 	var (
 		nodes       = []*MaintenanceEntry{}
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
+		loadedTypes = [2]bool{
 			_q.withItem != nil,
+			_q.withMaintenancePlan != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -396,6 +433,12 @@ func (_q *MaintenanceEntryQuery) sqlAll(ctx context.Context, hooks ...queryHook)
 	if query := _q.withItem; query != nil {
 		if err := _q.loadItem(ctx, query, nodes, nil,
 			func(n *MaintenanceEntry, e *Item) { n.Edges.Item = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withMaintenancePlan; query != nil {
+		if err := _q.loadMaintenancePlan(ctx, query, nodes, nil,
+			func(n *MaintenanceEntry, e *MaintenancePlan) { n.Edges.MaintenancePlan = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -431,6 +474,35 @@ func (_q *MaintenanceEntryQuery) loadItem(ctx context.Context, query *ItemQuery,
 	}
 	return nil
 }
+func (_q *MaintenanceEntryQuery) loadMaintenancePlan(ctx context.Context, query *MaintenancePlanQuery, nodes []*MaintenanceEntry, init func(*MaintenanceEntry), assign func(*MaintenanceEntry, *MaintenancePlan)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*MaintenanceEntry)
+	for i := range nodes {
+		fk := nodes[i].MaintenancePlanID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(maintenanceplan.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "maintenance_plan_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 
 func (_q *MaintenanceEntryQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -459,6 +531,9 @@ func (_q *MaintenanceEntryQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withItem != nil {
 			_spec.Node.AddColumnOnce(maintenanceentry.FieldItemID)
+		}
+		if _q.withMaintenancePlan != nil {
+			_spec.Node.AddColumnOnce(maintenanceentry.FieldMaintenancePlanID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

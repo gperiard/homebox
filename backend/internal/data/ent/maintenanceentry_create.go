@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/item"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceplan"
 )
 
 // MaintenanceEntryCreate is the builder for creating a MaintenanceEntry entity.
@@ -53,6 +54,20 @@ func (_c *MaintenanceEntryCreate) SetNillableUpdatedAt(v *time.Time) *Maintenanc
 // SetItemID sets the "item_id" field.
 func (_c *MaintenanceEntryCreate) SetItemID(v uuid.UUID) *MaintenanceEntryCreate {
 	_c.mutation.SetItemID(v)
+	return _c
+}
+
+// SetMaintenancePlanID sets the "maintenance_plan_id" field.
+func (_c *MaintenanceEntryCreate) SetMaintenancePlanID(v uuid.UUID) *MaintenanceEntryCreate {
+	_c.mutation.SetMaintenancePlanID(v)
+	return _c
+}
+
+// SetNillableMaintenancePlanID sets the "maintenance_plan_id" field if the given value is not nil.
+func (_c *MaintenanceEntryCreate) SetNillableMaintenancePlanID(v *uuid.UUID) *MaintenanceEntryCreate {
+	if v != nil {
+		_c.SetMaintenancePlanID(*v)
+	}
 	return _c
 }
 
@@ -135,6 +150,11 @@ func (_c *MaintenanceEntryCreate) SetNillableID(v *uuid.UUID) *MaintenanceEntryC
 // SetItem sets the "item" edge to the Item entity.
 func (_c *MaintenanceEntryCreate) SetItem(v *Item) *MaintenanceEntryCreate {
 	return _c.SetItemID(v.ID)
+}
+
+// SetMaintenancePlan sets the "maintenance_plan" edge to the MaintenancePlan entity.
+func (_c *MaintenanceEntryCreate) SetMaintenancePlan(v *MaintenancePlan) *MaintenanceEntryCreate {
+	return _c.SetMaintenancePlanID(v.ID)
 }
 
 // Mutation returns the MaintenanceEntryMutation object of the builder.
@@ -298,6 +318,23 @@ func (_c *MaintenanceEntryCreate) createSpec() (*MaintenanceEntry, *sqlgraph.Cre
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.ItemID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.MaintenancePlanIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   maintenanceentry.MaintenancePlanTable,
+			Columns: []string{maintenanceentry.MaintenancePlanColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(maintenanceplan.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.MaintenancePlanID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

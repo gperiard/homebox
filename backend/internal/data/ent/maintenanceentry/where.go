@@ -71,6 +71,11 @@ func ItemID(v uuid.UUID) predicate.MaintenanceEntry {
 	return predicate.MaintenanceEntry(sql.FieldEQ(FieldItemID, v))
 }
 
+// MaintenancePlanID applies equality check predicate on the "maintenance_plan_id" field. It's identical to MaintenancePlanIDEQ.
+func MaintenancePlanID(v uuid.UUID) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldEQ(FieldMaintenancePlanID, v))
+}
+
 // Date applies equality check predicate on the "date" field. It's identical to DateEQ.
 func Date(v time.Time) predicate.MaintenanceEntry {
 	return predicate.MaintenanceEntry(sql.FieldEQ(FieldDate, v))
@@ -194,6 +199,36 @@ func ItemIDIn(vs ...uuid.UUID) predicate.MaintenanceEntry {
 // ItemIDNotIn applies the NotIn predicate on the "item_id" field.
 func ItemIDNotIn(vs ...uuid.UUID) predicate.MaintenanceEntry {
 	return predicate.MaintenanceEntry(sql.FieldNotIn(FieldItemID, vs...))
+}
+
+// MaintenancePlanIDEQ applies the EQ predicate on the "maintenance_plan_id" field.
+func MaintenancePlanIDEQ(v uuid.UUID) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldEQ(FieldMaintenancePlanID, v))
+}
+
+// MaintenancePlanIDNEQ applies the NEQ predicate on the "maintenance_plan_id" field.
+func MaintenancePlanIDNEQ(v uuid.UUID) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldNEQ(FieldMaintenancePlanID, v))
+}
+
+// MaintenancePlanIDIn applies the In predicate on the "maintenance_plan_id" field.
+func MaintenancePlanIDIn(vs ...uuid.UUID) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldIn(FieldMaintenancePlanID, vs...))
+}
+
+// MaintenancePlanIDNotIn applies the NotIn predicate on the "maintenance_plan_id" field.
+func MaintenancePlanIDNotIn(vs ...uuid.UUID) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldNotIn(FieldMaintenancePlanID, vs...))
+}
+
+// MaintenancePlanIDIsNil applies the IsNil predicate on the "maintenance_plan_id" field.
+func MaintenancePlanIDIsNil() predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldIsNull(FieldMaintenancePlanID))
+}
+
+// MaintenancePlanIDNotNil applies the NotNil predicate on the "maintenance_plan_id" field.
+func MaintenancePlanIDNotNil() predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(sql.FieldNotNull(FieldMaintenancePlanID))
 }
 
 // DateEQ applies the EQ predicate on the "date" field.
@@ -491,6 +526,29 @@ func HasItem() predicate.MaintenanceEntry {
 func HasItemWith(preds ...predicate.Item) predicate.MaintenanceEntry {
 	return predicate.MaintenanceEntry(func(s *sql.Selector) {
 		step := newItemStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasMaintenancePlan applies the HasEdge predicate on the "maintenance_plan" edge.
+func HasMaintenancePlan() predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, MaintenancePlanTable, MaintenancePlanColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasMaintenancePlanWith applies the HasEdge predicate on the "maintenance_plan" edge with a given conditions (other predicates).
+func HasMaintenancePlanWith(preds ...predicate.MaintenancePlan) predicate.MaintenanceEntry {
+	return predicate.MaintenanceEntry(func(s *sql.Selector) {
+		step := newMaintenancePlanStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

@@ -5,7 +5,6 @@ import (
 	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
-	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schema/mixins"
 )
 
@@ -21,7 +20,6 @@ func (MaintenancePlan) Mixin() []ent.Mixin {
 
 func (MaintenancePlan) Fields() []ent.Field {
 	return []ent.Field{
-		field.UUID("item_id", uuid.UUID{}),
 		field.String("name").
 			MaxLen(255).
 			NotEmpty(),
@@ -40,9 +38,9 @@ func (MaintenancePlan) Fields() []ent.Field {
 func (MaintenancePlan) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("item", Item.Type).
-			Field("item_id").
 			Ref("maintenance_plans").
-			Required(),
+			Required().
+			Unique(),
 		edge.To("entries", MaintenanceEntry.Type).
 			Annotations(entsql.Annotation{
 				OnDelete: entsql.SetNull,

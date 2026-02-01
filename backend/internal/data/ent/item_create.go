@@ -17,6 +17,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/location"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceplan"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 )
 
@@ -478,6 +479,21 @@ func (_c *ItemCreate) AddMaintenanceEntries(v ...*MaintenanceEntry) *ItemCreate 
 	return _c.AddMaintenanceEntryIDs(ids...)
 }
 
+// AddMaintenancePlanIDs adds the "maintenance_plans" edge to the MaintenancePlan entity by IDs.
+func (_c *ItemCreate) AddMaintenancePlanIDs(ids ...uuid.UUID) *ItemCreate {
+	_c.mutation.AddMaintenancePlanIDs(ids...)
+	return _c
+}
+
+// AddMaintenancePlans adds the "maintenance_plans" edges to the MaintenancePlan entity.
+func (_c *ItemCreate) AddMaintenancePlans(v ...*MaintenancePlan) *ItemCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddMaintenancePlanIDs(ids...)
+}
+
 // AddAttachmentIDs adds the "attachments" edge to the Attachment entity by IDs.
 func (_c *ItemCreate) AddAttachmentIDs(ids ...uuid.UUID) *ItemCreate {
 	_c.mutation.AddAttachmentIDs(ids...)
@@ -896,6 +912,22 @@ func (_c *ItemCreate) createSpec() (*Item, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(maintenanceentry.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.MaintenancePlansIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   item.MaintenancePlansTable,
+			Columns: []string{item.MaintenancePlansColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(maintenanceplan.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

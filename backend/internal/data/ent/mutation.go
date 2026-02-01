@@ -22,6 +22,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemtemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/location"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceplan"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/notifier"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
@@ -48,6 +49,7 @@ const (
 	TypeItemTemplate         = "ItemTemplate"
 	TypeLocation             = "Location"
 	TypeMaintenanceEntry     = "MaintenanceEntry"
+	TypeMaintenancePlan      = "MaintenancePlan"
 	TypeNotifier             = "Notifier"
 	TypeTag                  = "Tag"
 	TypeTemplateField        = "TemplateField"
@@ -3638,6 +3640,9 @@ type ItemMutation struct {
 	maintenance_entries        map[uuid.UUID]struct{}
 	removedmaintenance_entries map[uuid.UUID]struct{}
 	clearedmaintenance_entries bool
+	maintenance_plans          map[uuid.UUID]struct{}
+	removedmaintenance_plans   map[uuid.UUID]struct{}
+	clearedmaintenance_plans   bool
 	attachments                map[uuid.UUID]struct{}
 	removedattachments         map[uuid.UUID]struct{}
 	clearedattachments         bool
@@ -5196,6 +5201,60 @@ func (m *ItemMutation) ResetMaintenanceEntries() {
 	m.removedmaintenance_entries = nil
 }
 
+// AddMaintenancePlanIDs adds the "maintenance_plans" edge to the MaintenancePlan entity by ids.
+func (m *ItemMutation) AddMaintenancePlanIDs(ids ...uuid.UUID) {
+	if m.maintenance_plans == nil {
+		m.maintenance_plans = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.maintenance_plans[ids[i]] = struct{}{}
+	}
+}
+
+// ClearMaintenancePlans clears the "maintenance_plans" edge to the MaintenancePlan entity.
+func (m *ItemMutation) ClearMaintenancePlans() {
+	m.clearedmaintenance_plans = true
+}
+
+// MaintenancePlansCleared reports if the "maintenance_plans" edge to the MaintenancePlan entity was cleared.
+func (m *ItemMutation) MaintenancePlansCleared() bool {
+	return m.clearedmaintenance_plans
+}
+
+// RemoveMaintenancePlanIDs removes the "maintenance_plans" edge to the MaintenancePlan entity by IDs.
+func (m *ItemMutation) RemoveMaintenancePlanIDs(ids ...uuid.UUID) {
+	if m.removedmaintenance_plans == nil {
+		m.removedmaintenance_plans = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.maintenance_plans, ids[i])
+		m.removedmaintenance_plans[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedMaintenancePlans returns the removed IDs of the "maintenance_plans" edge to the MaintenancePlan entity.
+func (m *ItemMutation) RemovedMaintenancePlansIDs() (ids []uuid.UUID) {
+	for id := range m.removedmaintenance_plans {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// MaintenancePlansIDs returns the "maintenance_plans" edge IDs in the mutation.
+func (m *ItemMutation) MaintenancePlansIDs() (ids []uuid.UUID) {
+	for id := range m.maintenance_plans {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetMaintenancePlans resets all changes to the "maintenance_plans" edge.
+func (m *ItemMutation) ResetMaintenancePlans() {
+	m.maintenance_plans = nil
+	m.clearedmaintenance_plans = false
+	m.removedmaintenance_plans = nil
+}
+
 // AddAttachmentIDs adds the "attachments" edge to the Attachment entity by ids.
 func (m *ItemMutation) AddAttachmentIDs(ids ...uuid.UUID) {
 	if m.attachments == nil {
@@ -5906,7 +5965,7 @@ func (m *ItemMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ItemMutation) AddedEdges() []string {
-	edges := make([]string, 0, 8)
+	edges := make([]string, 0, 9)
 	if m.group != nil {
 		edges = append(edges, item.EdgeGroup)
 	}
@@ -5927,6 +5986,9 @@ func (m *ItemMutation) AddedEdges() []string {
 	}
 	if m.maintenance_entries != nil {
 		edges = append(edges, item.EdgeMaintenanceEntries)
+	}
+	if m.maintenance_plans != nil {
+		edges = append(edges, item.EdgeMaintenancePlans)
 	}
 	if m.attachments != nil {
 		edges = append(edges, item.EdgeAttachments)
@@ -5974,6 +6036,12 @@ func (m *ItemMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case item.EdgeMaintenancePlans:
+		ids := make([]ent.Value, 0, len(m.maintenance_plans))
+		for id := range m.maintenance_plans {
+			ids = append(ids, id)
+		}
+		return ids
 	case item.EdgeAttachments:
 		ids := make([]ent.Value, 0, len(m.attachments))
 		for id := range m.attachments {
@@ -5986,7 +6054,7 @@ func (m *ItemMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ItemMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 8)
+	edges := make([]string, 0, 9)
 	if m.removedchildren != nil {
 		edges = append(edges, item.EdgeChildren)
 	}
@@ -5998,6 +6066,9 @@ func (m *ItemMutation) RemovedEdges() []string {
 	}
 	if m.removedmaintenance_entries != nil {
 		edges = append(edges, item.EdgeMaintenanceEntries)
+	}
+	if m.removedmaintenance_plans != nil {
+		edges = append(edges, item.EdgeMaintenancePlans)
 	}
 	if m.removedattachments != nil {
 		edges = append(edges, item.EdgeAttachments)
@@ -6033,6 +6104,12 @@ func (m *ItemMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case item.EdgeMaintenancePlans:
+		ids := make([]ent.Value, 0, len(m.removedmaintenance_plans))
+		for id := range m.removedmaintenance_plans {
+			ids = append(ids, id)
+		}
+		return ids
 	case item.EdgeAttachments:
 		ids := make([]ent.Value, 0, len(m.removedattachments))
 		for id := range m.removedattachments {
@@ -6045,7 +6122,7 @@ func (m *ItemMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ItemMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 8)
+	edges := make([]string, 0, 9)
 	if m.clearedgroup {
 		edges = append(edges, item.EdgeGroup)
 	}
@@ -6066,6 +6143,9 @@ func (m *ItemMutation) ClearedEdges() []string {
 	}
 	if m.clearedmaintenance_entries {
 		edges = append(edges, item.EdgeMaintenanceEntries)
+	}
+	if m.clearedmaintenance_plans {
+		edges = append(edges, item.EdgeMaintenancePlans)
 	}
 	if m.clearedattachments {
 		edges = append(edges, item.EdgeAttachments)
@@ -6091,6 +6171,8 @@ func (m *ItemMutation) EdgeCleared(name string) bool {
 		return m.clearedfields
 	case item.EdgeMaintenanceEntries:
 		return m.clearedmaintenance_entries
+	case item.EdgeMaintenancePlans:
+		return m.clearedmaintenance_plans
 	case item.EdgeAttachments:
 		return m.clearedattachments
 	}
@@ -6138,6 +6220,9 @@ func (m *ItemMutation) ResetEdge(name string) error {
 		return nil
 	case item.EdgeMaintenanceEntries:
 		m.ResetMaintenanceEntries()
+		return nil
+	case item.EdgeMaintenancePlans:
+		m.ResetMaintenancePlans()
 		return nil
 	case item.EdgeAttachments:
 		m.ResetAttachments()
@@ -9502,23 +9587,25 @@ func (m *LocationMutation) ResetEdge(name string) error {
 // MaintenanceEntryMutation represents an operation that mutates the MaintenanceEntry nodes in the graph.
 type MaintenanceEntryMutation struct {
 	config
-	op             Op
-	typ            string
-	id             *uuid.UUID
-	created_at     *time.Time
-	updated_at     *time.Time
-	date           *time.Time
-	scheduled_date *time.Time
-	name           *string
-	description    *string
-	cost           *float64
-	addcost        *float64
-	clearedFields  map[string]struct{}
-	item           *uuid.UUID
-	cleareditem    bool
-	done           bool
-	oldValue       func(context.Context) (*MaintenanceEntry, error)
-	predicates     []predicate.MaintenanceEntry
+	op                      Op
+	typ                     string
+	id                      *uuid.UUID
+	created_at              *time.Time
+	updated_at              *time.Time
+	date                    *time.Time
+	scheduled_date          *time.Time
+	name                    *string
+	description             *string
+	cost                    *float64
+	addcost                 *float64
+	clearedFields           map[string]struct{}
+	item                    *uuid.UUID
+	cleareditem             bool
+	maintenance_plan        *uuid.UUID
+	clearedmaintenance_plan bool
+	done                    bool
+	oldValue                func(context.Context) (*MaintenanceEntry, error)
+	predicates              []predicate.MaintenanceEntry
 }
 
 var _ ent.Mutation = (*MaintenanceEntryMutation)(nil)
@@ -9731,6 +9818,55 @@ func (m *MaintenanceEntryMutation) OldItemID(ctx context.Context) (v uuid.UUID, 
 // ResetItemID resets all changes to the "item_id" field.
 func (m *MaintenanceEntryMutation) ResetItemID() {
 	m.item = nil
+}
+
+// SetMaintenancePlanID sets the "maintenance_plan_id" field.
+func (m *MaintenanceEntryMutation) SetMaintenancePlanID(u uuid.UUID) {
+	m.maintenance_plan = &u
+}
+
+// MaintenancePlanID returns the value of the "maintenance_plan_id" field in the mutation.
+func (m *MaintenanceEntryMutation) MaintenancePlanID() (r uuid.UUID, exists bool) {
+	v := m.maintenance_plan
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMaintenancePlanID returns the old "maintenance_plan_id" field's value of the MaintenanceEntry entity.
+// If the MaintenanceEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MaintenanceEntryMutation) OldMaintenancePlanID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMaintenancePlanID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMaintenancePlanID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMaintenancePlanID: %w", err)
+	}
+	return oldValue.MaintenancePlanID, nil
+}
+
+// ClearMaintenancePlanID clears the value of the "maintenance_plan_id" field.
+func (m *MaintenanceEntryMutation) ClearMaintenancePlanID() {
+	m.maintenance_plan = nil
+	m.clearedFields[maintenanceentry.FieldMaintenancePlanID] = struct{}{}
+}
+
+// MaintenancePlanIDCleared returns if the "maintenance_plan_id" field was cleared in this mutation.
+func (m *MaintenanceEntryMutation) MaintenancePlanIDCleared() bool {
+	_, ok := m.clearedFields[maintenanceentry.FieldMaintenancePlanID]
+	return ok
+}
+
+// ResetMaintenancePlanID resets all changes to the "maintenance_plan_id" field.
+func (m *MaintenanceEntryMutation) ResetMaintenancePlanID() {
+	m.maintenance_plan = nil
+	delete(m.clearedFields, maintenanceentry.FieldMaintenancePlanID)
 }
 
 // SetDate sets the "date" field.
@@ -9999,6 +10135,33 @@ func (m *MaintenanceEntryMutation) ResetItem() {
 	m.cleareditem = false
 }
 
+// ClearMaintenancePlan clears the "maintenance_plan" edge to the MaintenancePlan entity.
+func (m *MaintenanceEntryMutation) ClearMaintenancePlan() {
+	m.clearedmaintenance_plan = true
+	m.clearedFields[maintenanceentry.FieldMaintenancePlanID] = struct{}{}
+}
+
+// MaintenancePlanCleared reports if the "maintenance_plan" edge to the MaintenancePlan entity was cleared.
+func (m *MaintenanceEntryMutation) MaintenancePlanCleared() bool {
+	return m.MaintenancePlanIDCleared() || m.clearedmaintenance_plan
+}
+
+// MaintenancePlanIDs returns the "maintenance_plan" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// MaintenancePlanID instead. It exists only for internal usage by the builders.
+func (m *MaintenanceEntryMutation) MaintenancePlanIDs() (ids []uuid.UUID) {
+	if id := m.maintenance_plan; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetMaintenancePlan resets all changes to the "maintenance_plan" edge.
+func (m *MaintenanceEntryMutation) ResetMaintenancePlan() {
+	m.maintenance_plan = nil
+	m.clearedmaintenance_plan = false
+}
+
 // Where appends a list predicates to the MaintenanceEntryMutation builder.
 func (m *MaintenanceEntryMutation) Where(ps ...predicate.MaintenanceEntry) {
 	m.predicates = append(m.predicates, ps...)
@@ -10033,7 +10196,7 @@ func (m *MaintenanceEntryMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *MaintenanceEntryMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 9)
 	if m.created_at != nil {
 		fields = append(fields, maintenanceentry.FieldCreatedAt)
 	}
@@ -10042,6 +10205,9 @@ func (m *MaintenanceEntryMutation) Fields() []string {
 	}
 	if m.item != nil {
 		fields = append(fields, maintenanceentry.FieldItemID)
+	}
+	if m.maintenance_plan != nil {
+		fields = append(fields, maintenanceentry.FieldMaintenancePlanID)
 	}
 	if m.date != nil {
 		fields = append(fields, maintenanceentry.FieldDate)
@@ -10072,6 +10238,8 @@ func (m *MaintenanceEntryMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedAt()
 	case maintenanceentry.FieldItemID:
 		return m.ItemID()
+	case maintenanceentry.FieldMaintenancePlanID:
+		return m.MaintenancePlanID()
 	case maintenanceentry.FieldDate:
 		return m.Date()
 	case maintenanceentry.FieldScheduledDate:
@@ -10097,6 +10265,8 @@ func (m *MaintenanceEntryMutation) OldField(ctx context.Context, name string) (e
 		return m.OldUpdatedAt(ctx)
 	case maintenanceentry.FieldItemID:
 		return m.OldItemID(ctx)
+	case maintenanceentry.FieldMaintenancePlanID:
+		return m.OldMaintenancePlanID(ctx)
 	case maintenanceentry.FieldDate:
 		return m.OldDate(ctx)
 	case maintenanceentry.FieldScheduledDate:
@@ -10136,6 +10306,13 @@ func (m *MaintenanceEntryMutation) SetField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetItemID(v)
+		return nil
+	case maintenanceentry.FieldMaintenancePlanID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMaintenancePlanID(v)
 		return nil
 	case maintenanceentry.FieldDate:
 		v, ok := value.(time.Time)
@@ -10217,6 +10394,9 @@ func (m *MaintenanceEntryMutation) AddField(name string, value ent.Value) error 
 // mutation.
 func (m *MaintenanceEntryMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(maintenanceentry.FieldMaintenancePlanID) {
+		fields = append(fields, maintenanceentry.FieldMaintenancePlanID)
+	}
 	if m.FieldCleared(maintenanceentry.FieldDate) {
 		fields = append(fields, maintenanceentry.FieldDate)
 	}
@@ -10240,6 +10420,9 @@ func (m *MaintenanceEntryMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *MaintenanceEntryMutation) ClearField(name string) error {
 	switch name {
+	case maintenanceentry.FieldMaintenancePlanID:
+		m.ClearMaintenancePlanID()
+		return nil
 	case maintenanceentry.FieldDate:
 		m.ClearDate()
 		return nil
@@ -10266,6 +10449,9 @@ func (m *MaintenanceEntryMutation) ResetField(name string) error {
 	case maintenanceentry.FieldItemID:
 		m.ResetItemID()
 		return nil
+	case maintenanceentry.FieldMaintenancePlanID:
+		m.ResetMaintenancePlanID()
+		return nil
 	case maintenanceentry.FieldDate:
 		m.ResetDate()
 		return nil
@@ -10287,9 +10473,12 @@ func (m *MaintenanceEntryMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *MaintenanceEntryMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.item != nil {
 		edges = append(edges, maintenanceentry.EdgeItem)
+	}
+	if m.maintenance_plan != nil {
+		edges = append(edges, maintenanceentry.EdgeMaintenancePlan)
 	}
 	return edges
 }
@@ -10302,13 +10491,17 @@ func (m *MaintenanceEntryMutation) AddedIDs(name string) []ent.Value {
 		if id := m.item; id != nil {
 			return []ent.Value{*id}
 		}
+	case maintenanceentry.EdgeMaintenancePlan:
+		if id := m.maintenance_plan; id != nil {
+			return []ent.Value{*id}
+		}
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *MaintenanceEntryMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	return edges
 }
 
@@ -10320,9 +10513,12 @@ func (m *MaintenanceEntryMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *MaintenanceEntryMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.cleareditem {
 		edges = append(edges, maintenanceentry.EdgeItem)
+	}
+	if m.clearedmaintenance_plan {
+		edges = append(edges, maintenanceentry.EdgeMaintenancePlan)
 	}
 	return edges
 }
@@ -10333,6 +10529,8 @@ func (m *MaintenanceEntryMutation) EdgeCleared(name string) bool {
 	switch name {
 	case maintenanceentry.EdgeItem:
 		return m.cleareditem
+	case maintenanceentry.EdgeMaintenancePlan:
+		return m.clearedmaintenance_plan
 	}
 	return false
 }
@@ -10343,6 +10541,9 @@ func (m *MaintenanceEntryMutation) ClearEdge(name string) error {
 	switch name {
 	case maintenanceentry.EdgeItem:
 		m.ClearItem()
+		return nil
+	case maintenanceentry.EdgeMaintenancePlan:
+		m.ClearMaintenancePlan()
 		return nil
 	}
 	return fmt.Errorf("unknown MaintenanceEntry unique edge %s", name)
@@ -10355,8 +10556,910 @@ func (m *MaintenanceEntryMutation) ResetEdge(name string) error {
 	case maintenanceentry.EdgeItem:
 		m.ResetItem()
 		return nil
+	case maintenanceentry.EdgeMaintenancePlan:
+		m.ResetMaintenancePlan()
+		return nil
 	}
 	return fmt.Errorf("unknown MaintenanceEntry edge %s", name)
+}
+
+// MaintenancePlanMutation represents an operation that mutates the MaintenancePlan nodes in the graph.
+type MaintenancePlanMutation struct {
+	config
+	op               Op
+	typ              string
+	id               *uuid.UUID
+	created_at       *time.Time
+	updated_at       *time.Time
+	name             *string
+	description      *string
+	interval_days    *int
+	addinterval_days *int
+	cost             *float64
+	addcost          *float64
+	active           *bool
+	clearedFields    map[string]struct{}
+	item             *uuid.UUID
+	cleareditem      bool
+	entries          map[uuid.UUID]struct{}
+	removedentries   map[uuid.UUID]struct{}
+	clearedentries   bool
+	done             bool
+	oldValue         func(context.Context) (*MaintenancePlan, error)
+	predicates       []predicate.MaintenancePlan
+}
+
+var _ ent.Mutation = (*MaintenancePlanMutation)(nil)
+
+// maintenanceplanOption allows management of the mutation configuration using functional options.
+type maintenanceplanOption func(*MaintenancePlanMutation)
+
+// newMaintenancePlanMutation creates new mutation for the MaintenancePlan entity.
+func newMaintenancePlanMutation(c config, op Op, opts ...maintenanceplanOption) *MaintenancePlanMutation {
+	m := &MaintenancePlanMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeMaintenancePlan,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withMaintenancePlanID sets the ID field of the mutation.
+func withMaintenancePlanID(id uuid.UUID) maintenanceplanOption {
+	return func(m *MaintenancePlanMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *MaintenancePlan
+		)
+		m.oldValue = func(ctx context.Context) (*MaintenancePlan, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().MaintenancePlan.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withMaintenancePlan sets the old MaintenancePlan of the mutation.
+func withMaintenancePlan(node *MaintenancePlan) maintenanceplanOption {
+	return func(m *MaintenancePlanMutation) {
+		m.oldValue = func(context.Context) (*MaintenancePlan, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m MaintenancePlanMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m MaintenancePlanMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of MaintenancePlan entities.
+func (m *MaintenancePlanMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *MaintenancePlanMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *MaintenancePlanMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().MaintenancePlan.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *MaintenancePlanMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *MaintenancePlanMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the MaintenancePlan entity.
+// If the MaintenancePlan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MaintenancePlanMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *MaintenancePlanMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *MaintenancePlanMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *MaintenancePlanMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the MaintenancePlan entity.
+// If the MaintenancePlan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MaintenancePlanMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *MaintenancePlanMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetName sets the "name" field.
+func (m *MaintenancePlanMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *MaintenancePlanMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the MaintenancePlan entity.
+// If the MaintenancePlan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MaintenancePlanMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *MaintenancePlanMutation) ResetName() {
+	m.name = nil
+}
+
+// SetDescription sets the "description" field.
+func (m *MaintenancePlanMutation) SetDescription(s string) {
+	m.description = &s
+}
+
+// Description returns the value of the "description" field in the mutation.
+func (m *MaintenancePlanMutation) Description() (r string, exists bool) {
+	v := m.description
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDescription returns the old "description" field's value of the MaintenancePlan entity.
+// If the MaintenancePlan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MaintenancePlanMutation) OldDescription(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDescription is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDescription requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDescription: %w", err)
+	}
+	return oldValue.Description, nil
+}
+
+// ClearDescription clears the value of the "description" field.
+func (m *MaintenancePlanMutation) ClearDescription() {
+	m.description = nil
+	m.clearedFields[maintenanceplan.FieldDescription] = struct{}{}
+}
+
+// DescriptionCleared returns if the "description" field was cleared in this mutation.
+func (m *MaintenancePlanMutation) DescriptionCleared() bool {
+	_, ok := m.clearedFields[maintenanceplan.FieldDescription]
+	return ok
+}
+
+// ResetDescription resets all changes to the "description" field.
+func (m *MaintenancePlanMutation) ResetDescription() {
+	m.description = nil
+	delete(m.clearedFields, maintenanceplan.FieldDescription)
+}
+
+// SetIntervalDays sets the "interval_days" field.
+func (m *MaintenancePlanMutation) SetIntervalDays(i int) {
+	m.interval_days = &i
+	m.addinterval_days = nil
+}
+
+// IntervalDays returns the value of the "interval_days" field in the mutation.
+func (m *MaintenancePlanMutation) IntervalDays() (r int, exists bool) {
+	v := m.interval_days
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIntervalDays returns the old "interval_days" field's value of the MaintenancePlan entity.
+// If the MaintenancePlan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MaintenancePlanMutation) OldIntervalDays(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIntervalDays is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIntervalDays requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIntervalDays: %w", err)
+	}
+	return oldValue.IntervalDays, nil
+}
+
+// AddIntervalDays adds i to the "interval_days" field.
+func (m *MaintenancePlanMutation) AddIntervalDays(i int) {
+	if m.addinterval_days != nil {
+		*m.addinterval_days += i
+	} else {
+		m.addinterval_days = &i
+	}
+}
+
+// AddedIntervalDays returns the value that was added to the "interval_days" field in this mutation.
+func (m *MaintenancePlanMutation) AddedIntervalDays() (r int, exists bool) {
+	v := m.addinterval_days
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetIntervalDays resets all changes to the "interval_days" field.
+func (m *MaintenancePlanMutation) ResetIntervalDays() {
+	m.interval_days = nil
+	m.addinterval_days = nil
+}
+
+// SetCost sets the "cost" field.
+func (m *MaintenancePlanMutation) SetCost(f float64) {
+	m.cost = &f
+	m.addcost = nil
+}
+
+// Cost returns the value of the "cost" field in the mutation.
+func (m *MaintenancePlanMutation) Cost() (r float64, exists bool) {
+	v := m.cost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCost returns the old "cost" field's value of the MaintenancePlan entity.
+// If the MaintenancePlan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MaintenancePlanMutation) OldCost(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCost is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCost requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCost: %w", err)
+	}
+	return oldValue.Cost, nil
+}
+
+// AddCost adds f to the "cost" field.
+func (m *MaintenancePlanMutation) AddCost(f float64) {
+	if m.addcost != nil {
+		*m.addcost += f
+	} else {
+		m.addcost = &f
+	}
+}
+
+// AddedCost returns the value that was added to the "cost" field in this mutation.
+func (m *MaintenancePlanMutation) AddedCost() (r float64, exists bool) {
+	v := m.addcost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCost resets all changes to the "cost" field.
+func (m *MaintenancePlanMutation) ResetCost() {
+	m.cost = nil
+	m.addcost = nil
+}
+
+// SetActive sets the "active" field.
+func (m *MaintenancePlanMutation) SetActive(b bool) {
+	m.active = &b
+}
+
+// Active returns the value of the "active" field in the mutation.
+func (m *MaintenancePlanMutation) Active() (r bool, exists bool) {
+	v := m.active
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldActive returns the old "active" field's value of the MaintenancePlan entity.
+// If the MaintenancePlan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MaintenancePlanMutation) OldActive(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldActive is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldActive requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldActive: %w", err)
+	}
+	return oldValue.Active, nil
+}
+
+// ResetActive resets all changes to the "active" field.
+func (m *MaintenancePlanMutation) ResetActive() {
+	m.active = nil
+}
+
+// SetItemID sets the "item" edge to the Item entity by id.
+func (m *MaintenancePlanMutation) SetItemID(id uuid.UUID) {
+	m.item = &id
+}
+
+// ClearItem clears the "item" edge to the Item entity.
+func (m *MaintenancePlanMutation) ClearItem() {
+	m.cleareditem = true
+}
+
+// ItemCleared reports if the "item" edge to the Item entity was cleared.
+func (m *MaintenancePlanMutation) ItemCleared() bool {
+	return m.cleareditem
+}
+
+// ItemID returns the "item" edge ID in the mutation.
+func (m *MaintenancePlanMutation) ItemID() (id uuid.UUID, exists bool) {
+	if m.item != nil {
+		return *m.item, true
+	}
+	return
+}
+
+// ItemIDs returns the "item" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ItemID instead. It exists only for internal usage by the builders.
+func (m *MaintenancePlanMutation) ItemIDs() (ids []uuid.UUID) {
+	if id := m.item; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetItem resets all changes to the "item" edge.
+func (m *MaintenancePlanMutation) ResetItem() {
+	m.item = nil
+	m.cleareditem = false
+}
+
+// AddEntryIDs adds the "entries" edge to the MaintenanceEntry entity by ids.
+func (m *MaintenancePlanMutation) AddEntryIDs(ids ...uuid.UUID) {
+	if m.entries == nil {
+		m.entries = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.entries[ids[i]] = struct{}{}
+	}
+}
+
+// ClearEntries clears the "entries" edge to the MaintenanceEntry entity.
+func (m *MaintenancePlanMutation) ClearEntries() {
+	m.clearedentries = true
+}
+
+// EntriesCleared reports if the "entries" edge to the MaintenanceEntry entity was cleared.
+func (m *MaintenancePlanMutation) EntriesCleared() bool {
+	return m.clearedentries
+}
+
+// RemoveEntryIDs removes the "entries" edge to the MaintenanceEntry entity by IDs.
+func (m *MaintenancePlanMutation) RemoveEntryIDs(ids ...uuid.UUID) {
+	if m.removedentries == nil {
+		m.removedentries = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.entries, ids[i])
+		m.removedentries[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedEntries returns the removed IDs of the "entries" edge to the MaintenanceEntry entity.
+func (m *MaintenancePlanMutation) RemovedEntriesIDs() (ids []uuid.UUID) {
+	for id := range m.removedentries {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// EntriesIDs returns the "entries" edge IDs in the mutation.
+func (m *MaintenancePlanMutation) EntriesIDs() (ids []uuid.UUID) {
+	for id := range m.entries {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetEntries resets all changes to the "entries" edge.
+func (m *MaintenancePlanMutation) ResetEntries() {
+	m.entries = nil
+	m.clearedentries = false
+	m.removedentries = nil
+}
+
+// Where appends a list predicates to the MaintenancePlanMutation builder.
+func (m *MaintenancePlanMutation) Where(ps ...predicate.MaintenancePlan) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the MaintenancePlanMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *MaintenancePlanMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.MaintenancePlan, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *MaintenancePlanMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *MaintenancePlanMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (MaintenancePlan).
+func (m *MaintenancePlanMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *MaintenancePlanMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.created_at != nil {
+		fields = append(fields, maintenanceplan.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, maintenanceplan.FieldUpdatedAt)
+	}
+	if m.name != nil {
+		fields = append(fields, maintenanceplan.FieldName)
+	}
+	if m.description != nil {
+		fields = append(fields, maintenanceplan.FieldDescription)
+	}
+	if m.interval_days != nil {
+		fields = append(fields, maintenanceplan.FieldIntervalDays)
+	}
+	if m.cost != nil {
+		fields = append(fields, maintenanceplan.FieldCost)
+	}
+	if m.active != nil {
+		fields = append(fields, maintenanceplan.FieldActive)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *MaintenancePlanMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case maintenanceplan.FieldCreatedAt:
+		return m.CreatedAt()
+	case maintenanceplan.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case maintenanceplan.FieldName:
+		return m.Name()
+	case maintenanceplan.FieldDescription:
+		return m.Description()
+	case maintenanceplan.FieldIntervalDays:
+		return m.IntervalDays()
+	case maintenanceplan.FieldCost:
+		return m.Cost()
+	case maintenanceplan.FieldActive:
+		return m.Active()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *MaintenancePlanMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case maintenanceplan.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case maintenanceplan.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case maintenanceplan.FieldName:
+		return m.OldName(ctx)
+	case maintenanceplan.FieldDescription:
+		return m.OldDescription(ctx)
+	case maintenanceplan.FieldIntervalDays:
+		return m.OldIntervalDays(ctx)
+	case maintenanceplan.FieldCost:
+		return m.OldCost(ctx)
+	case maintenanceplan.FieldActive:
+		return m.OldActive(ctx)
+	}
+	return nil, fmt.Errorf("unknown MaintenancePlan field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *MaintenancePlanMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case maintenanceplan.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case maintenanceplan.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case maintenanceplan.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case maintenanceplan.FieldDescription:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDescription(v)
+		return nil
+	case maintenanceplan.FieldIntervalDays:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIntervalDays(v)
+		return nil
+	case maintenanceplan.FieldCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCost(v)
+		return nil
+	case maintenanceplan.FieldActive:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetActive(v)
+		return nil
+	}
+	return fmt.Errorf("unknown MaintenancePlan field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *MaintenancePlanMutation) AddedFields() []string {
+	var fields []string
+	if m.addinterval_days != nil {
+		fields = append(fields, maintenanceplan.FieldIntervalDays)
+	}
+	if m.addcost != nil {
+		fields = append(fields, maintenanceplan.FieldCost)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *MaintenancePlanMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case maintenanceplan.FieldIntervalDays:
+		return m.AddedIntervalDays()
+	case maintenanceplan.FieldCost:
+		return m.AddedCost()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *MaintenancePlanMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case maintenanceplan.FieldIntervalDays:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddIntervalDays(v)
+		return nil
+	case maintenanceplan.FieldCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCost(v)
+		return nil
+	}
+	return fmt.Errorf("unknown MaintenancePlan numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *MaintenancePlanMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(maintenanceplan.FieldDescription) {
+		fields = append(fields, maintenanceplan.FieldDescription)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *MaintenancePlanMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *MaintenancePlanMutation) ClearField(name string) error {
+	switch name {
+	case maintenanceplan.FieldDescription:
+		m.ClearDescription()
+		return nil
+	}
+	return fmt.Errorf("unknown MaintenancePlan nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *MaintenancePlanMutation) ResetField(name string) error {
+	switch name {
+	case maintenanceplan.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case maintenanceplan.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case maintenanceplan.FieldName:
+		m.ResetName()
+		return nil
+	case maintenanceplan.FieldDescription:
+		m.ResetDescription()
+		return nil
+	case maintenanceplan.FieldIntervalDays:
+		m.ResetIntervalDays()
+		return nil
+	case maintenanceplan.FieldCost:
+		m.ResetCost()
+		return nil
+	case maintenanceplan.FieldActive:
+		m.ResetActive()
+		return nil
+	}
+	return fmt.Errorf("unknown MaintenancePlan field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *MaintenancePlanMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.item != nil {
+		edges = append(edges, maintenanceplan.EdgeItem)
+	}
+	if m.entries != nil {
+		edges = append(edges, maintenanceplan.EdgeEntries)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *MaintenancePlanMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case maintenanceplan.EdgeItem:
+		if id := m.item; id != nil {
+			return []ent.Value{*id}
+		}
+	case maintenanceplan.EdgeEntries:
+		ids := make([]ent.Value, 0, len(m.entries))
+		for id := range m.entries {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *MaintenancePlanMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.removedentries != nil {
+		edges = append(edges, maintenanceplan.EdgeEntries)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *MaintenancePlanMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case maintenanceplan.EdgeEntries:
+		ids := make([]ent.Value, 0, len(m.removedentries))
+		for id := range m.removedentries {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *MaintenancePlanMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.cleareditem {
+		edges = append(edges, maintenanceplan.EdgeItem)
+	}
+	if m.clearedentries {
+		edges = append(edges, maintenanceplan.EdgeEntries)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *MaintenancePlanMutation) EdgeCleared(name string) bool {
+	switch name {
+	case maintenanceplan.EdgeItem:
+		return m.cleareditem
+	case maintenanceplan.EdgeEntries:
+		return m.clearedentries
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *MaintenancePlanMutation) ClearEdge(name string) error {
+	switch name {
+	case maintenanceplan.EdgeItem:
+		m.ClearItem()
+		return nil
+	}
+	return fmt.Errorf("unknown MaintenancePlan unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *MaintenancePlanMutation) ResetEdge(name string) error {
+	switch name {
+	case maintenanceplan.EdgeItem:
+		m.ResetItem()
+		return nil
+	case maintenanceplan.EdgeEntries:
+		m.ResetEntries()
+		return nil
+	}
+	return fmt.Errorf("unknown MaintenancePlan edge %s", name)
 }
 
 // NotifierMutation represents an operation that mutates the Notifier nodes in the graph.

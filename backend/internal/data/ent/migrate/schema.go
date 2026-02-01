@@ -337,6 +337,7 @@ var (
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 2500},
 		{Name: "cost", Type: field.TypeFloat64, Default: 0},
 		{Name: "item_id", Type: field.TypeUUID},
+		{Name: "maintenance_plan_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// MaintenanceEntriesTable holds the schema information for the "maintenance_entries" table.
 	MaintenanceEntriesTable = &schema.Table{
@@ -347,6 +348,38 @@ var (
 			{
 				Symbol:     "maintenance_entries_items_maintenance_entries",
 				Columns:    []*schema.Column{MaintenanceEntriesColumns[8]},
+				RefColumns: []*schema.Column{ItemsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "maintenance_entries_maintenance_plans_entries",
+				Columns:    []*schema.Column{MaintenanceEntriesColumns[9]},
+				RefColumns: []*schema.Column{MaintenancePlansColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+	}
+	// MaintenancePlansColumns holds the columns for the "maintenance_plans" table.
+	MaintenancePlansColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "name", Type: field.TypeString, Size: 255},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 2500},
+		{Name: "interval_days", Type: field.TypeInt},
+		{Name: "cost", Type: field.TypeFloat64, Default: 0},
+		{Name: "active", Type: field.TypeBool, Default: true},
+		{Name: "item_maintenance_plans", Type: field.TypeUUID},
+	}
+	// MaintenancePlansTable holds the schema information for the "maintenance_plans" table.
+	MaintenancePlansTable = &schema.Table{
+		Name:       "maintenance_plans",
+		Columns:    MaintenancePlansColumns,
+		PrimaryKey: []*schema.Column{MaintenancePlansColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "maintenance_plans_items_maintenance_plans",
+				Columns:    []*schema.Column{MaintenancePlansColumns[8]},
 				RefColumns: []*schema.Column{ItemsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -545,6 +578,7 @@ var (
 		ItemTemplatesTable,
 		LocationsTable,
 		MaintenanceEntriesTable,
+		MaintenancePlansTable,
 		NotifiersTable,
 		TagsTable,
 		TemplateFieldsTable,
@@ -569,6 +603,8 @@ func init() {
 	LocationsTable.ForeignKeys[0].RefTable = GroupsTable
 	LocationsTable.ForeignKeys[1].RefTable = LocationsTable
 	MaintenanceEntriesTable.ForeignKeys[0].RefTable = ItemsTable
+	MaintenanceEntriesTable.ForeignKeys[1].RefTable = MaintenancePlansTable
+	MaintenancePlansTable.ForeignKeys[0].RefTable = ItemsTable
 	NotifiersTable.ForeignKeys[0].RefTable = GroupsTable
 	NotifiersTable.ForeignKeys[1].RefTable = UsersTable
 	TagsTable.ForeignKeys[0].RefTable = GroupsTable
