@@ -13,7 +13,7 @@ This roadmap delivers recurring maintenance scheduling for HomeBox. Users can cr
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Database Foundation** - Schema and migrations for maintenance plans
-- [ ] **Phase 2: Backend Core** - API endpoints and auto-generation logic
+- [x] **Phase 2: Backend Core** - API endpoints and auto-generation logic
 - [ ] **Phase 3: Frontend Integration** - UI for plan management and viewing
 - [ ] **Phase 4: Polish & Validation** - Transaction safety and edge case handling
 
@@ -57,10 +57,10 @@ Plans:
 **Plans**: 4 plans
 
 Plans:
-- [ ] 02-01-PLAN.md - Create MaintenancePlanRepository with CRUD operations and EventBus integration
-- [ ] 02-02-PLAN.md - Create MaintenancePlanService with transaction-safe auto-generation logic
-- [ ] 02-03-PLAN.md - Create API handlers with Swagger annotations and hook auto-generation trigger
-- [ ] 02-04-PLAN.md - Generate Swagger documentation and TypeScript types
+- [x] 02-01-PLAN.md - Create MaintenancePlanRepository with CRUD operations and EventBus integration
+- [x] 02-02-PLAN.md - Create MaintenancePlanService with transaction-safe auto-generation logic
+- [x] 02-03-PLAN.md - Create API handlers with Swagger annotations and hook auto-generation trigger
+- [x] 02-04-PLAN.md - Generate Swagger documentation and TypeScript types
 
 ### Phase 3: Frontend Integration
 **Goal**: Users can manage maintenance plans through the UI with visual indicators for plan-generated entries
@@ -108,6 +108,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Database Foundation | 2/2 | ✓ Complete | 2026-02-01 |
-| 2. Backend Core | 0/4 | Planned | - |
+| 2. Backend Core | 4/4 | ✓ Complete | 2026-02-01 |
 | 3. Frontend Integration | 0/? | Not started | - |
 | 4. Polish & Validation | 0/? | Not started | - |
