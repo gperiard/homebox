@@ -29,10 +29,11 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. Database migrations exist for both SQLite3 and PostgreSQL
   4. Indexes created for item_id and maintenance_plan_id lookups
   5. Backend server starts successfully with new schema
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 01-01: [To be planned]
+- [ ] 01-01-PLAN.md - Create ent schemas (MaintenancePlan entity + update MaintenanceEntry + update Item edges)
+- [ ] 01-02-PLAN.md - Create database migrations (SQLite3 + PostgreSQL) and verify server startup
 
 ### Phase 2: Backend Core
 **Goal**: RESTful API endpoints handle plan CRUD operations with automatic entry generation
@@ -103,7 +104,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Database Foundation | 0/? | Not started | - |
+| 1. Database Foundation | 0/2 | Ready for execution | - |
 | 2. Backend Core | 0/? | Not started | - |
 | 3. Frontend Integration | 0/? | Not started | - |
 | 4. Polish & Validation | 0/? | Not started | - |
