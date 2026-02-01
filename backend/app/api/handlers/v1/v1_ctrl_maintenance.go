@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hay-kot/httpkit/errchain"
+	"github.com/rs/zerolog/log"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/web/adapters"
@@ -41,7 +42,23 @@ func (ctrl *V1Controller) HandleMaintenanceGetAll() errchain.HandlerFunc {
 func (ctrl *V1Controller) HandleMaintenanceEntryUpdate() errchain.HandlerFunc {
 	fn := func(r *http.Request, entryID uuid.UUID, body repo.MaintenanceEntryUpdate) (repo.MaintenanceEntry, error) {
 		auth := services.NewContext(r.Context())
-		return ctrl.repo.MaintEntry.Update(auth, entryID, body)
+		entry, err := ctrl.repo.MaintEntry.Update(auth, entryID, body)
+		if err != nil {
+			return entry, err
+		}
+
+		// If entry was completed and belongs to a plan, trigger auto-generation
+		if !body.CompletedDate.Time().IsZero() && entry.MaintenancePlanID != nil {
+			if err := ctrl.svc.MaintenancePlan.TryGenerateNext(auth, entry); err != nil {
+				// Log but don't fail the request - entry update succeeded
+				log.Warn().Err(err).
+					Str("entry_id", entry.ID.String()).
+					Str("plan_id", entry.MaintenancePlanID.String()).
+					Msg("failed to auto-generate next maintenance entry")
+			}
+		}
+
+		return entry, nil
 	}
 
 	return adapters.ActionID("id", fn, http.StatusOK)
