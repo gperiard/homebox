@@ -53,12 +53,14 @@ func (mu MaintenanceEntryUpdate) Validate() error {
 
 type (
 	MaintenanceEntry struct {
-		ID            uuid.UUID  `json:"id"`
-		CompletedDate types.Date `json:"completedDate"`
-		ScheduledDate types.Date `json:"scheduledDate"`
-		Name          string     `json:"name"`
-		Description   string     `json:"description"`
-		Cost          float64    `json:"cost,string"`
+		ID                uuid.UUID  `json:"id"`
+		ItemID            uuid.UUID  `json:"itemId"`
+		MaintenancePlanID *uuid.UUID `json:"maintenancePlanId,omitempty"`
+		CompletedDate     types.Date `json:"completedDate"`
+		ScheduledDate     types.Date `json:"scheduledDate"`
+		Name              string     `json:"name"`
+		Description       string     `json:"description"`
+		Cost              float64    `json:"cost,string"`
 	}
 )
 
@@ -68,13 +70,19 @@ var (
 )
 
 func mapMaintenanceEntry(entry *ent.MaintenanceEntry) MaintenanceEntry {
+	var planID *uuid.UUID
+	if entry.MaintenancePlanID != uuid.Nil {
+		planID = &entry.MaintenancePlanID
+	}
 	return MaintenanceEntry{
-		ID:            entry.ID,
-		CompletedDate: types.Date(entry.Date),
-		ScheduledDate: types.Date(entry.ScheduledDate),
-		Name:          entry.Name,
-		Description:   entry.Description,
-		Cost:          entry.Cost,
+		ID:                entry.ID,
+		ItemID:            entry.ItemID,
+		MaintenancePlanID: planID,
+		CompletedDate:     types.Date(entry.Date),
+		ScheduledDate:     types.Date(entry.ScheduledDate),
+		Name:              entry.Name,
+		Description:       entry.Description,
+		Cost:              entry.Cost,
 	}
 }
 
