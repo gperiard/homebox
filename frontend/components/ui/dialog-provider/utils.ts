@@ -7,6 +7,7 @@ import type {
   ItemSummary,
   MaintenanceEntry,
   MaintenanceEntryWithDetails,
+  MaintenancePlan,
 } from "~~/lib/api/types/data-contracts";
 
 export enum DialogID {
@@ -23,6 +24,7 @@ export enum DialogID {
   DuplicateSettings = "duplicate-settings",
   DuplicateTemporarySettings = "duplicate-temporary-settings",
   EditMaintenance = "edit-maintenance",
+  EditMaintenancePlan = "edit-maintenance-plan",
   Import = "import",
   ItemImage = "item-image",
   ItemTableSettings = "item-table-settings",
@@ -66,6 +68,9 @@ export type DialogParamsMap = {
     | { type: "create"; itemId: string | string[] }
     | { type: "update"; maintenanceEntry: MaintenanceEntry | MaintenanceEntryWithDetails }
     | { type: "duplicate"; maintenanceEntry: MaintenanceEntry | MaintenanceEntryWithDetails; itemId: string };
+  [DialogID.EditMaintenancePlan]:
+    | { type: "create"; itemId: string }
+    | { type: "update"; plan: MaintenancePlan };
   [DialogID.ItemChangeDetails]: {
     items: ItemSummary[];
     changeLocation?: boolean;
@@ -82,6 +87,7 @@ export type DialogParamsMap = {
 export type DialogResultMap = {
   [DialogID.ItemImage]?: { action: "delete"; id: string };
   [DialogID.EditMaintenance]?: boolean;
+  [DialogID.EditMaintenancePlan]?: boolean;
   [DialogID.ItemChangeDetails]?: boolean;
   [DialogID.WipeInventory]?: { wipeTags: boolean; wipeLocations: boolean; wipeMaintenance: boolean };
   [DialogID.CreateGroupInvite]?: GroupInvitation;
