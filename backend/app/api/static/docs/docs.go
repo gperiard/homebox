@@ -1363,6 +1363,204 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/items/{id}/maintenance/plans": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Maintenance"
+                ],
+                "summary": "Get All Maintenance Plans for Item",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/repo.MaintenancePlan"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Maintenance"
+                ],
+                "summary": "Create Maintenance Plan",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Plan Data",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.MaintenancePlanCreate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/repo.MaintenancePlan"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/items/{id}/maintenance/plans/{planId}": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Maintenance"
+                ],
+                "summary": "Get Maintenance Plan",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Plan ID",
+                        "name": "planId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.MaintenancePlan"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Maintenance"
+                ],
+                "summary": "Delete Maintenance Plan",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Plan ID",
+                        "name": "planId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Maintenance"
+                ],
+                "summary": "Update Maintenance Plan",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Item ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Plan ID",
+                        "name": "planId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Plan Data",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.MaintenancePlanUpdate"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.MaintenancePlan"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/items/{id}/path": {
             "get": {
                 "security": [
@@ -3260,6 +3458,13 @@ const docTemplate = `{
                         "$ref": "#/definitions/ent.MaintenanceEntry"
                     }
                 },
+                "maintenance_plans": {
+                    "description": "MaintenancePlans holds the value of the maintenance_plans edge.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ent.MaintenancePlan"
+                    }
+                },
                 "parent": {
                     "description": "Parent holds the value of the parent edge.",
                     "allOf": [
@@ -3566,6 +3771,10 @@ const docTemplate = `{
                     "description": "ItemID holds the value of the \"item_id\" field.",
                     "type": "string"
                 },
+                "maintenance_plan_id": {
+                    "description": "MaintenancePlanID holds the value of the \"maintenance_plan_id\" field.",
+                    "type": "string"
+                },
                 "name": {
                     "description": "Name holds the value of the \"name\" field.",
                     "type": "string"
@@ -3583,6 +3792,79 @@ const docTemplate = `{
         "ent.MaintenanceEntryEdges": {
             "type": "object",
             "properties": {
+                "item": {
+                    "description": "Item holds the value of the item edge.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ent.Item"
+                        }
+                    ]
+                },
+                "maintenance_plan": {
+                    "description": "MaintenancePlan holds the value of the maintenance_plan edge.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ent.MaintenancePlan"
+                        }
+                    ]
+                }
+            }
+        },
+        "ent.MaintenancePlan": {
+            "type": "object",
+            "properties": {
+                "active": {
+                    "description": "Active holds the value of the \"active\" field.",
+                    "type": "boolean"
+                },
+                "cost": {
+                    "description": "Cost holds the value of the \"cost\" field.",
+                    "type": "number"
+                },
+                "created_at": {
+                    "description": "CreatedAt holds the value of the \"created_at\" field.",
+                    "type": "string"
+                },
+                "description": {
+                    "description": "Description holds the value of the \"description\" field.",
+                    "type": "string"
+                },
+                "edges": {
+                    "description": "Edges holds the relations/edges for other nodes in the graph.\nThe values are being populated by the MaintenancePlanQuery when eager-loading is set.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ent.MaintenancePlanEdges"
+                        }
+                    ]
+                },
+                "id": {
+                    "description": "ID of the ent.",
+                    "type": "string"
+                },
+                "interval_days": {
+                    "description": "IntervalDays holds the value of the \"interval_days\" field.",
+                    "type": "integer"
+                },
+                "name": {
+                    "description": "Name holds the value of the \"name\" field.",
+                    "type": "string"
+                },
+                "updated_at": {
+                    "description": "UpdatedAt holds the value of the \"updated_at\" field.",
+                    "type": "string"
+                }
+            }
+        },
+        "ent.MaintenancePlanEdges": {
+            "type": "object",
+            "properties": {
+                "entries": {
+                    "description": "Entries holds the value of the entries edge.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ent.MaintenanceEntry"
+                    }
+                },
                 "item": {
                     "description": "Item holds the value of the item edge.",
                     "allOf": [
@@ -4851,6 +5133,12 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "itemId": {
+                    "type": "string"
+                },
+                "maintenancePlanId": {
+                    "type": "string"
+                },
                 "name": {
                     "type": "string"
                 },
@@ -4923,7 +5211,13 @@ const docTemplate = `{
                 "itemID": {
                     "type": "string"
                 },
+                "itemId": {
+                    "type": "string"
+                },
                 "itemName": {
+                    "type": "string"
+                },
+                "maintenancePlanId": {
                     "type": "string"
                 },
                 "name": {
@@ -4946,6 +5240,97 @@ const docTemplate = `{
                 "MaintenanceFilterStatusCompleted",
                 "MaintenanceFilterStatusBoth"
             ]
+        },
+        "repo.MaintenancePlan": {
+            "type": "object",
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "cost": {
+                    "type": "string",
+                    "example": "0"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "intervalDays": {
+                    "type": "integer"
+                },
+                "itemId": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "repo.MaintenancePlanCreate": {
+            "type": "object",
+            "required": [
+                "firstScheduledDate",
+                "intervalDays",
+                "name"
+            ],
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "cost": {
+                    "type": "string",
+                    "minimum": 0,
+                    "example": "0"
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 2500
+                },
+                "firstScheduledDate": {
+                    "type": "string"
+                },
+                "intervalDays": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 255
+                }
+            }
+        },
+        "repo.MaintenancePlanUpdate": {
+            "type": "object",
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "cost": {
+                    "type": "string",
+                    "minimum": 0,
+                    "example": "0"
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 2500
+                },
+                "intervalDays": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 255
+                }
+            }
         },
         "repo.NotifierCreate": {
             "type": "object",
