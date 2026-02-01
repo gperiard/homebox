@@ -9,6 +9,7 @@ import (
 
 // AllRepos is a container for all the repository interfaces
 type AllRepos struct {
+	db               *ent.Client // private field for transaction operations
 	Users            *UserRepository
 	AuthTokens       *TokenRepository
 	Groups           *GroupRepository
@@ -25,6 +26,7 @@ type AllRepos struct {
 func New(db *ent.Client, bus *eventbus.EventBus, storage config.Storage, pubSubConn string, thumbnail config.Thumbnail) *AllRepos {
 	attachments := &AttachmentRepo{db, storage, pubSubConn, thumbnail}
 	return &AllRepos{
+		db:               db,
 		Users:            &UserRepository{db},
 		AuthTokens:       &TokenRepository{db},
 		Groups:           NewGroupRepository(db),
@@ -37,4 +39,9 @@ func New(db *ent.Client, bus *eventbus.EventBus, storage config.Storage, pubSubC
 		MaintenancePlans: &MaintenancePlanRepository{db, bus},
 		Notifiers:        NewNotifierRepository(db),
 	}
+}
+
+// Db returns the underlying ent client for transaction operations
+func (r *AllRepos) Db() *ent.Client {
+	return r.db
 }

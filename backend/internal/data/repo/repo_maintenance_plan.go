@@ -73,9 +73,22 @@ func mapMaintenancePlan(plan *ent.MaintenancePlan) MaintenancePlan {
 	}
 }
 
+// MapMaintenancePlan converts ent.MaintenancePlan to repo.MaintenancePlan (exported for service layer)
+// Requires plan to have Item edge loaded
+func MapMaintenancePlan(plan *ent.MaintenancePlan) MaintenancePlan {
+	return mapMaintenancePlan(plan)
+}
+
 // publishMutationEvent publishes an item mutation event to the event bus.
 // Maintenance plans are item-scoped, so we publish item mutations.
 func (r *MaintenancePlanRepository) publishMutationEvent(gid uuid.UUID) {
+	if r.bus != nil {
+		r.bus.Publish(eventbus.EventItemMutation, eventbus.GroupMutationEvent{GID: gid})
+	}
+}
+
+// PublishMutationEvent publishes an item mutation event for cache invalidation (exported for service layer)
+func (r *MaintenancePlanRepository) PublishMutationEvent(gid uuid.UUID) {
 	if r.bus != nil {
 		r.bus.Publish(eventbus.EventItemMutation, eventbus.GroupMutationEvent{GID: gid})
 	}
