@@ -75,10 +75,13 @@ Plans:
   6. Plan-generated maintenance entries show visual indicator (icon/badge) in history
   7. Manual entries and plan-generated entries display together in maintenance history
   8. WebSocket updates refresh plan list when changes occur
-**Plans**: TBD
+**Plans**: 4 plans
 
 Plans:
-- [ ] 03-01: [To be planned]
+- [ ] 03-01-PLAN.md - Add API client methods and dialog type registration
+- [ ] 03-02-PLAN.md - Create PlanCard and PlanEditModal components
+- [ ] 03-03-PLAN.md - Create maintenance entries table with plan indicators
+- [ ] 03-04-PLAN.md - Integrate plans into ListView with WebSocket and i18n
 
 ### Phase 4: Polish & Validation
 **Goal**: All operations are transactionally safe and edge cases handled correctly
@@ -109,5 +112,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 |-------|----------------|--------|-----------|
 | 1. Database Foundation | 2/2 | ✓ Complete | 2026-02-01 |
 | 2. Backend Core | 4/4 | ✓ Complete | 2026-02-01 |
-| 3. Frontend Integration | 0/? | Not started | - |
+| 3. Frontend Integration | 0/4 | Not started | - |
 | 4. Polish & Validation | 0/? | Not started | - |
