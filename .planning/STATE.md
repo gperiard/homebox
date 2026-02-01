@@ -10,29 +10,29 @@ See: .planning/PROJECT.md (updated 2026-02-01)
 ## Current Position
 
 Phase: 2 of 4 (Backend Core)
-Plan: 1 of ? in current phase
+Plan: 2 of ? in current phase
 Status: In progress
-Last activity: 2026-02-01 - Completed 02-01-PLAN.md
+Last activity: 2026-02-01 - Completed 02-02-PLAN.md
 
-Progress: [███░░░░░░░] 30%
+Progress: [████░░░░░░] 40%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 3
-- Average duration: 2.3 min
-- Total execution time: 7.0 min
+- Total plans completed: 4
+- Average duration: 2.7 min
+- Total execution time: 10.6 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-database-foundation | 2 | 3.6 min | 1.8 min |
-| 02-backend-core | 1 | 3.4 min | 3.4 min |
+| 02-backend-core | 2 | 7.0 min | 3.5 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (2.6min), 01-02 (1.0min), 02-01 (3.4min)
-- Trend: Stable execution speed
+- Last 5 plans: 01-01 (2.6min), 01-02 (1.0min), 02-01 (3.4min), 02-02 (3.6min)
+- Trend: Phase 2 plans averaging 3.5min vs Phase 1 at 1.8min (expected for business logic)
 
 *Updated after each plan completion*
 
@@ -50,6 +50,10 @@ Recent decisions affecting current work:
 | Optional MaintenanceEntry.maintenance_plan_id | 01-01 | Supports both manual and auto-generated entries |
 | Publish EventItemMutation for plan changes | 02-01 | Plans are item-scoped, cache invalidation at item level |
 | Group isolation via item relationship | 02-01 | Multi-tenant security enforced through item ownership |
+| EventBus publish after tx.Commit() | 02-02 | Prevents race conditions in cache invalidation |
+| Rolling schedule from completion date | 02-02 | AUTO-03: Delays in completion push out future dates |
+| ±7 day duplicate prevention window | 02-02 | AUTO-04: Handles edge cases in entry generation |
+| Active plan check before generation | 02-02 | AUTO-05: Users can pause maintenance without deletion |
 
 ### Pending Todos
 
@@ -62,6 +66,6 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-01 (Phase 2 execution)
-Stopped at: Completed 02-01-PLAN.md (Repository Layer)
+Stopped at: Completed 02-02-PLAN.md (Service Layer)
 Resume file: None
-Next: Continue Phase 2 (Backend Core)
+Next: Continue Phase 2 (Backend Core - Handlers and integration)
