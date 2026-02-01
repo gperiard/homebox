@@ -81,7 +81,6 @@
 </template>
 
 <script setup lang="ts">
-  import { useI18n } from "vue-i18n";
   import { DialogID } from "@/components/ui/dialog-provider/utils";
   import { toast } from "@/components/ui/sonner";
   import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -96,7 +95,6 @@
   import MdiChevronDown from "~icons/mdi/chevron-down";
 
   const { closeDialog, registerOpenDialogCallback } = useDialog();
-  const { t } = useI18n();
   const api = useUserApi();
 
   const activeSwitchId = useId();
