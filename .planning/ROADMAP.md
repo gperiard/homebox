@@ -98,10 +98,13 @@ Plans:
   8. Cost cascade from plan to entries verified
   9. All error cases return appropriate HTTP status codes
   10. Integration tests cover critical paths
-**Plans**: TBD
+**Plans**: 4 plans
 
 Plans:
-- [ ] 04-01: [To be planned]
+- [ ] 04-01-PLAN.md - Transaction atomicity and cascade behavior tests
+- [ ] 04-02-PLAN.md - Concurrent operations and duplicate detection tests
+- [ ] 04-03-PLAN.md - Multi-tenant isolation and inactive plan behavior tests
+- [ ] 04-04-PLAN.md - End-to-end integration tests and final validation
 
 ## Progress
 
@@ -113,4 +116,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | 1. Database Foundation | 2/2 | ✓ Complete | 2026-02-01 |
 | 2. Backend Core | 4/4 | ✓ Complete | 2026-02-01 |
 | 3. Frontend Integration | 4/4 | ✓ Complete | 2026-02-01 |
-| 4. Polish & Validation | 0/? | Not started | - |
+| 4. Polish & Validation | 0/4 | Ready to execute | - |
