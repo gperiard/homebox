@@ -43,15 +43,15 @@ type MaintenancePlanUpdate struct {
 
 // MaintenancePlan is the output representation of a maintenance plan.
 type MaintenancePlan struct {
-	ID          uuid.UUID  `json:"id"`
-	ItemID      uuid.UUID  `json:"itemId"`
-	Name        string     `json:"name"`
-	Description string     `json:"description"`
+	ID           uuid.UUID `json:"id"`
+	ItemID       uuid.UUID `json:"itemId"`
+	Name         string    `json:"name"`
+	Description  string    `json:"description"`
 	IntervalDays int       `json:"intervalDays"`
-	Cost        float64    `json:"cost,string"`
-	Active      bool       `json:"active"`
-	CreatedAt   time.Time  `json:"createdAt"`
-	UpdatedAt   time.Time  `json:"updatedAt"`
+	Cost         float64   `json:"cost,string"`
+	Active       bool      `json:"active"`
+	CreatedAt    time.Time `json:"createdAt"`
+	UpdatedAt    time.Time `json:"updatedAt"`
 }
 
 var (
