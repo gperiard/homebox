@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
-  import type { MaintenanceEntry, MaintenanceEntryWithDetails, MaintenancePlan } from "~~/lib/api/types/data-contracts";
+  import type { MaintenanceEntry, MaintenancePlan } from "~~/lib/api/types/data-contracts";
   import { MaintenanceFilterStatus } from "~~/lib/api/types/data-contracts";
   import type { StatsFormat } from "~~/components/global/StatCard/types";
   import MdiPlus from "~icons/mdi/plus";
@@ -45,14 +45,11 @@
     }
   );
 
-  const { data: plansData, refresh: refreshPlans } = useAsyncData(
-    `item-${props.currentItemId}-plans`,
-    async () => {
-      if (!props.currentItemId) return [];
-      const { data } = await api.items.plans.getAll(props.currentItemId);
-      return data ?? [];
-    }
-  );
+  const { data: plansData, refresh: refreshPlans } = useAsyncData(`item-${props.currentItemId}-plans`, async () => {
+    if (!props.currentItemId) return [];
+    const { data } = await api.items.plans.getAll(props.currentItemId);
+    return data ?? [];
+  });
 
   // WebSocket integration
   onServerEvent(ServerEvent.ItemMutation, () => {
@@ -212,7 +209,11 @@
         <div
           v-for="{ plan, nextScheduledDate } in plansWithNextDate"
           :key="plan.id"
-          :ref="el => { if (el) planCardRefs.set(plan.id, el as HTMLElement) }"
+          :ref="
+            el => {
+              if (el) planCardRefs.set(plan.id, el as HTMLElement);
+            }
+          "
           class="transition-all duration-300"
         >
           <PlanCard
@@ -226,20 +227,22 @@
 
       <!-- Empty state -->
       <div v-else class="p-8 text-center text-muted-foreground">
-        <MdiCalendarRepeat class="mx-auto mb-2 h-12 w-12 opacity-50" />
+        <MdiCalendarRepeat class="mx-auto mb-2 size-12 opacity-50" />
         <p>{{ $t("maintenance.plan.no_plans") }}</p>
       </div>
     </BaseCard>
 
     <!-- Unified Action Area -->
-    <section class="flex flex-wrap items-center justify-between gap-2">
+    <section class="flex flex-wrap items-center justify-end gap-2">
       <!-- Filter buttons (Scheduled/Completed/Both) -->
-      <div class="flex gap-2">
+      <div class="mr-auto flex gap-2">
         <ButtonGroup>
           <Button
             size="sm"
             :variant="
-              maintenanceFilterStatus == MaintenanceFilterStatus.MaintenanceFilterStatusScheduled ? 'default' : 'outline'
+              maintenanceFilterStatus == MaintenanceFilterStatus.MaintenanceFilterStatusScheduled
+                ? 'default'
+                : 'outline'
             "
             @click="maintenanceFilterStatus = MaintenanceFilterStatus.MaintenanceFilterStatusScheduled"
           >
@@ -248,7 +251,9 @@
           <Button
             size="sm"
             :variant="
-              maintenanceFilterStatus == MaintenanceFilterStatus.MaintenanceFilterStatusCompleted ? 'default' : 'outline'
+              maintenanceFilterStatus == MaintenanceFilterStatus.MaintenanceFilterStatusCompleted
+                ? 'default'
+                : 'outline'
             "
             @click="maintenanceFilterStatus = MaintenanceFilterStatus.MaintenanceFilterStatusCompleted"
           >
@@ -269,11 +274,11 @@
       <!-- Unified action buttons: BOTH Create Plan and Add Maintenance together -->
       <div v-if="props.currentItemId" class="flex gap-2">
         <Button size="sm" variant="outline" @click="openCreatePlan">
-          <MdiCalendarRepeat class="mr-1 h-4 w-4" />
+          <MdiCalendarRepeat class="mr-1 size-4" />
           {{ $t("maintenance.plan.create") }}
         </Button>
         <Button size="sm" @click="openCreateEntry">
-          <MdiPlus class="mr-1 h-4 w-4" />
+          <MdiPlus class="mr-1 size-4" />
           {{ $t("maintenance.list.new") }}
         </Button>
       </div>
@@ -284,10 +289,22 @@
       <EntryTable
         :entries="(maintenanceDataList as any) ?? []"
         :item-id="props.currentItemId"
-        @edit="(entry) => openDialog(DialogID.EditMaintenance, { params: { type: 'update', maintenanceEntry: entry }, onClose: (r) => r && refreshList() })"
+        @edit="
+          entry =>
+            openDialog(DialogID.EditMaintenance, {
+              params: { type: 'update', maintenanceEntry: entry },
+              onClose: r => r && refreshList(),
+            })
+        "
         @complete="completeEntry"
-        @duplicate="(entry) => openDialog(DialogID.EditMaintenance, { params: { type: 'duplicate', maintenanceEntry: entry, itemId: props.currentItemId! }, onClose: (r) => r && refreshList() })"
-        @delete="(entry) => deleteEntry(entry.id)"
+        @duplicate="
+          entry =>
+            openDialog(DialogID.EditMaintenance, {
+              params: { type: 'duplicate', maintenanceEntry: entry, itemId: props.currentItemId! },
+              onClose: r => r && refreshList(),
+            })
+        "
+        @delete="entry => deleteEntry(entry.id)"
         @plan-click="scrollToPlan"
       />
     </section>
