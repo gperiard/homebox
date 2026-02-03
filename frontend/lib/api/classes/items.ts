@@ -11,6 +11,9 @@ import type {
   MaintenanceEntry,
   MaintenanceEntryCreate,
   MaintenanceEntryWithDetails,
+  MaintenancePlan,
+  MaintenancePlanCreate,
+  MaintenancePlanUpdate,
 } from "../types/data-contracts";
 import type { AttachmentTypes, ItemSummaryPaginationResult } from "../types/non-generated";
 import type { MaintenanceFilters } from "./maintenance.ts";
@@ -86,9 +89,38 @@ export class ItemMaintenanceAPI extends BaseAPI {
   }
 }
 
+export class ItemMaintenancePlanAPI extends BaseAPI {
+  getAll(itemId: string) {
+    return this.http.get<MaintenancePlan[]>({
+      url: route(`/items/${itemId}/maintenance/plans`),
+    });
+  }
+
+  create(itemId: string, data: MaintenancePlanCreate) {
+    return this.http.post<MaintenancePlanCreate, MaintenancePlan>({
+      url: route(`/items/${itemId}/maintenance/plans`),
+      body: data,
+    });
+  }
+
+  update(itemId: string, planId: string, data: MaintenancePlanUpdate) {
+    return this.http.patch<MaintenancePlanUpdate, MaintenancePlan>({
+      url: route(`/items/${itemId}/maintenance/plans/${planId}`),
+      body: data,
+    });
+  }
+
+  delete(itemId: string, planId: string) {
+    return this.http.delete<void>({
+      url: route(`/items/${itemId}/maintenance/plans/${planId}`),
+    });
+  }
+}
+
 export class ItemsApi extends BaseAPI {
   attachments: AttachmentsAPI;
   maintenance: ItemMaintenanceAPI;
+  plans: ItemMaintenancePlanAPI;
   fields: FieldsAPI;
 
   constructor(http: Requests, token: string) {
@@ -96,6 +128,7 @@ export class ItemsApi extends BaseAPI {
     this.fields = new FieldsAPI(http);
     this.attachments = new AttachmentsAPI(http);
     this.maintenance = new ItemMaintenanceAPI(http);
+    this.plans = new ItemMaintenancePlanAPI(http);
   }
 
   fullpath(id: string) {

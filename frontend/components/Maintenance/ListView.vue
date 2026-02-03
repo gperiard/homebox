@@ -1,28 +1,21 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
-  import type { MaintenanceEntry, MaintenanceEntryWithDetails } from "~~/lib/api/types/data-contracts";
+  import type { MaintenanceEntry, MaintenancePlan } from "~~/lib/api/types/data-contracts";
   import { MaintenanceFilterStatus } from "~~/lib/api/types/data-contracts";
   import type { StatsFormat } from "~~/components/global/StatCard/types";
-  import MdiCheck from "~icons/mdi/check";
-  import MdiDelete from "~icons/mdi/delete";
-  import MdiEdit from "~icons/mdi/edit";
-  import MdiCalendar from "~icons/mdi/calendar";
   import MdiPlus from "~icons/mdi/plus";
-  import MdiWrenchClock from "~icons/mdi/wrench-clock";
-  import MdiContentDuplicate from "~icons/mdi/content-duplicate";
+  import MdiCalendarRepeat from "~icons/mdi/calendar-repeat";
   import MaintenanceEditModal from "~~/components/Maintenance/EditModal.vue";
-  import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-  import { Badge } from "@/components/ui/badge";
+  import PlanCard from "~~/components/Maintenance/PlanCard.vue";
+  import PlanEditModal from "~~/components/Maintenance/PlanEditModal.vue";
+  import EntryTable from "~~/components/Maintenance/EntryTable.vue";
   import { Button, ButtonGroup } from "@/components/ui/button";
   import StatCard from "~/components/global/StatCard/StatCard.vue";
   import BaseCard from "@/components/Base/Card.vue";
-  import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
-  import DateTime from "~/components/global/DateTime.vue";
-  import Currency from "~/components/global/Currency.vue";
-  import Markdown from "~/components/global/Markdown.vue";
   import { toast } from "@/components/ui/sonner";
   import { useDialog } from "@/components/ui/dialog-provider";
   import { DialogID } from "../ui/dialog-provider/utils";
+  import { onServerEvent, ServerEvent } from "~/composables/use-server-events";
 
   const maintenanceFilterStatus = ref(MaintenanceFilterStatus.MaintenanceFilterStatusScheduled);
 
@@ -51,6 +44,46 @@
       watch: [maintenanceFilterStatus],
     }
   );
+
+  const { data: plansData, refresh: refreshPlans } = useAsyncData(`item-${props.currentItemId}-plans`, async () => {
+    if (!props.currentItemId) return [];
+    const { data } = await api.items.plans.getAll(props.currentItemId);
+    return data ?? [];
+  });
+
+  // WebSocket integration
+  onServerEvent(ServerEvent.ItemMutation, () => {
+    refreshList();
+    refreshPlans();
+  });
+
+  // Plan card refs for scroll-to functionality
+  const planCardRefs = ref<Map<string, HTMLElement>>(new Map());
+
+  function scrollToPlan(planId: string) {
+    const el = planCardRefs.value.get(planId);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      // Brief highlight effect
+      el.classList.add("ring-2", "ring-primary");
+      setTimeout(() => el.classList.remove("ring-2", "ring-primary"), 2000);
+    }
+  }
+
+  // Compute next scheduled date for each plan
+  const plansWithNextDate = computed(() => {
+    if (!plansData.value || !maintenanceDataList.value) return [];
+
+    return plansData.value.map(plan => {
+      // Find the earliest scheduled (not completed) entry for this plan
+      const scheduledEntries = maintenanceDataList.value
+        ?.filter(e => e.maintenancePlanId === plan.id && !e.completedDate)
+        .sort((a, b) => new Date(a.scheduledDate).getTime() - new Date(b.scheduledDate).getTime());
+
+      const nextScheduledDate = scheduledEntries?.[0]?.scheduledDate;
+      return { plan, nextScheduledDate };
+    });
+  });
 
   const stats = computed(() => {
     console.log(maintenanceDataList);
@@ -114,167 +147,170 @@
     }
     refreshList();
   }
+
+  function openCreateEntry() {
+    if (!props.currentItemId) return;
+    openDialog(DialogID.EditMaintenance, {
+      params: { type: "create", itemId: props.currentItemId },
+      onClose: result => {
+        if (result) {
+          refreshList();
+        }
+      },
+    });
+  }
+
+  function openCreatePlan() {
+    if (!props.currentItemId) return;
+    openDialog(DialogID.EditMaintenancePlan, {
+      params: { type: "create", itemId: props.currentItemId },
+      onClose: result => {
+        if (result) refreshPlans();
+      },
+    });
+  }
+
+  function openEditPlan(plan: MaintenancePlan) {
+    openDialog(DialogID.EditMaintenancePlan, {
+      params: { type: "update", plan },
+      onClose: result => {
+        if (result) refreshPlans();
+      },
+    });
+  }
+
+  async function deletePlan(plan: MaintenancePlan) {
+    const result = await confirm.open(t("maintenance.plan.delete_confirmation"));
+    if (result.isCanceled) return;
+
+    const { error } = await api.items.plans.delete(props.currentItemId!, plan.id);
+    if (error) {
+      toast.error(t("maintenance.plan.toast.failed_delete"));
+      return;
+    }
+    toast.success(t("maintenance.plan.toast.deleted"));
+    refreshPlans();
+  }
 </script>
 
 <template>
   <section class="space-y-6">
+    <!-- Stats Cards -->
     <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
       <StatCard v-for="stat in stats" :key="stat.id" :title="stat.title" :value="stat.value" :type="stat.type" />
     </div>
-    <div class="flex">
-      <ButtonGroup>
-        <Button
-          size="sm"
-          :variant="
-            maintenanceFilterStatus == MaintenanceFilterStatus.MaintenanceFilterStatusScheduled ? 'default' : 'outline'
+
+    <!-- Plans Section -->
+    <BaseCard v-if="props.currentItemId" collapsable>
+      <template #title>{{ $t("maintenance.plan.title") }}</template>
+
+      <!-- Plan cards grid -->
+      <div v-if="plansWithNextDate.length > 0" class="grid gap-4 p-4 md:grid-cols-2">
+        <div
+          v-for="{ plan, nextScheduledDate } in plansWithNextDate"
+          :key="plan.id"
+          :ref="
+            el => {
+              if (el) planCardRefs.set(plan.id, el as HTMLElement);
+            }
           "
-          @click="maintenanceFilterStatus = MaintenanceFilterStatus.MaintenanceFilterStatusScheduled"
+          class="transition-all duration-300"
         >
-          {{ $t("maintenance.filter.scheduled") }}
-        </Button>
-        <Button
-          size="sm"
-          :variant="
-            maintenanceFilterStatus == MaintenanceFilterStatus.MaintenanceFilterStatusCompleted ? 'default' : 'outline'
-          "
-          @click="maintenanceFilterStatus = MaintenanceFilterStatus.MaintenanceFilterStatusCompleted"
-        >
-          {{ $t("maintenance.filter.completed") }}
-        </Button>
-        <Button
-          size="sm"
-          :variant="
-            maintenanceFilterStatus == MaintenanceFilterStatus.MaintenanceFilterStatusBoth ? 'default' : 'outline'
-          "
-          @click="maintenanceFilterStatus = MaintenanceFilterStatus.MaintenanceFilterStatusBoth"
-        >
-          {{ $t("maintenance.filter.both") }}
-        </Button>
-      </ButtonGroup>
-      <Button
-        v-if="props.currentItemId"
-        class="ml-auto"
-        size="sm"
-        @click="
-          openDialog(DialogID.EditMaintenance, {
-            params: { type: 'create', itemId: props.currentItemId },
-            onClose: result => {
-              if (result) {
-                refreshList();
-              }
-            },
-          })
-        "
-      >
-        <MdiPlus />
-        {{ $t("maintenance.list.new") }}
-      </Button>
-    </div>
-  </section>
-  <section>
-    <!-- begin -->
-    <MaintenanceEditModal ref="maintenanceEditModal" @changed="refreshList" />
-    <div class="container space-y-6">
-      <BaseCard v-for="e in maintenanceDataList" :key="e.id">
-        <BaseSectionHeader class="border-b p-6">
-          <span class="mb-2">
-            <span v-if="!props.currentItemId">
-              <NuxtLink class="hover:underline" :to="`/item/${(e as MaintenanceEntryWithDetails).itemID}/maintenance`">
-                {{ (e as MaintenanceEntryWithDetails).itemName }}
-              </NuxtLink>
-              -
-            </span>
-            {{ e.name }}
-          </span>
-          <template #description>
-            <div class="flex flex-wrap gap-2">
-              <Badge v-if="validDate(e.completedDate)" variant="outline">
-                <MdiCheck class="mr-2" />
-                <DateTime :date="e.completedDate" format="human" datetime-type="date" />
-              </Badge>
-              <Badge v-else-if="validDate(e.scheduledDate)" variant="outline">
-                <MdiCalendar class="mr-2" />
-                <DateTime :date="e.scheduledDate" format="human" datetime-type="date" />
-              </Badge>
-              <TooltipProvider :delay-duration="0">
-                <Tooltip>
-                  <TooltipTrigger>
-                    <Badge>
-                      <Currency :amount="e.cost" />
-                    </Badge>
-                  </TooltipTrigger>
-                  <TooltipContent> Cost </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            </div>
-          </template>
-        </BaseSectionHeader>
-        <div :class="{ 'p-6': e.description }">
-          <Markdown :source="e.description" />
+          <PlanCard
+            :plan="plan"
+            :next-scheduled-date="nextScheduledDate"
+            @edit="openEditPlan(plan)"
+            @delete="deletePlan(plan)"
+          />
         </div>
-        <ButtonGroup class="flex flex-wrap justify-end p-4">
+      </div>
+
+      <!-- Empty state -->
+      <div v-else class="p-8 text-center text-muted-foreground">
+        <MdiCalendarRepeat class="mx-auto mb-2 size-12 opacity-50" />
+        <p>{{ $t("maintenance.plan.no_plans") }}</p>
+      </div>
+    </BaseCard>
+
+    <!-- Unified Action Area -->
+    <section class="flex flex-wrap items-center justify-end gap-2">
+      <!-- Filter buttons (Scheduled/Completed/Both) -->
+      <div class="mr-auto flex gap-2">
+        <ButtonGroup>
           <Button
             size="sm"
-            @click="
-              openDialog(DialogID.EditMaintenance, {
-                params: { type: 'update', maintenanceEntry: e },
-                onClose: result => {
-                  if (result) {
-                    refreshList();
-                  }
-                },
-              })
+            :variant="
+              maintenanceFilterStatus == MaintenanceFilterStatus.MaintenanceFilterStatusScheduled
+                ? 'default'
+                : 'outline'
             "
+            @click="maintenanceFilterStatus = MaintenanceFilterStatus.MaintenanceFilterStatusScheduled"
           >
-            <MdiEdit />
-            {{ $t("maintenance.list.edit") }}
-          </Button>
-          <Button v-if="!validDate(e.completedDate)" size="sm" variant="outline" @click="completeEntry(e)">
-            <MdiCheck />
-            {{ $t("maintenance.list.complete") }}
+            {{ $t("maintenance.filter.scheduled") }}
           </Button>
           <Button
             size="sm"
-            variant="outline"
-            @click="
-              openDialog(DialogID.EditMaintenance, {
-                params: { type: 'duplicate', maintenanceEntry: e, itemId: props.currentItemId! },
-                onClose: result => {
-                  if (result) {
-                    refreshList();
-                  }
-                },
-              })
+            :variant="
+              maintenanceFilterStatus == MaintenanceFilterStatus.MaintenanceFilterStatusCompleted
+                ? 'default'
+                : 'outline'
             "
+            @click="maintenanceFilterStatus = MaintenanceFilterStatus.MaintenanceFilterStatusCompleted"
           >
-            <MdiContentDuplicate />
-            {{ $t("maintenance.list.duplicate") }}
+            {{ $t("maintenance.filter.completed") }}
           </Button>
-          <Button size="sm" variant="destructive" @click="deleteEntry(e.id)">
-            <MdiDelete />
-            {{ $t("maintenance.list.delete") }}
+          <Button
+            size="sm"
+            :variant="
+              maintenanceFilterStatus == MaintenanceFilterStatus.MaintenanceFilterStatusBoth ? 'default' : 'outline'
+            "
+            @click="maintenanceFilterStatus = MaintenanceFilterStatus.MaintenanceFilterStatusBoth"
+          >
+            {{ $t("maintenance.filter.both") }}
           </Button>
         </ButtonGroup>
-      </BaseCard>
-      <div v-if="props.currentItemId" class="hidden first:block">
-        <button
-          type="button"
-          class="relative block w-full rounded-lg border-2 border-dashed p-12 text-center"
-          @click="
-            openDialog(DialogID.EditMaintenance, {
-              params: { type: 'create', itemId: props.currentItemId },
-              onClose: result => {
-                if (result) {
-                  refreshList();
-                }
-              },
-            })
-          "
-        >
-          <MdiWrenchClock class="inline size-16" />
-          <span class="mt-2 block text-sm font-medium text-gray-900"> {{ $t("maintenance.list.create_first") }} </span>
-        </button>
       </div>
-    </div>
+
+      <!-- Unified action buttons: BOTH Create Plan and Add Maintenance together -->
+      <div v-if="props.currentItemId" class="flex gap-2">
+        <Button size="sm" variant="outline" @click="openCreatePlan">
+          <MdiCalendarRepeat class="mr-1 size-4" />
+          {{ $t("maintenance.plan.create") }}
+        </Button>
+        <Button size="sm" @click="openCreateEntry">
+          <MdiPlus class="mr-1 size-4" />
+          {{ $t("maintenance.list.new") }}
+        </Button>
+      </div>
+    </section>
+
+    <!-- Entry Table -->
+    <section class="mt-4">
+      <EntryTable
+        :entries="(maintenanceDataList as any) ?? []"
+        :item-id="props.currentItemId"
+        @edit="
+          entry =>
+            openDialog(DialogID.EditMaintenance, {
+              params: { type: 'update', maintenanceEntry: entry },
+              onClose: r => r && refreshList(),
+            })
+        "
+        @complete="completeEntry"
+        @duplicate="
+          entry =>
+            openDialog(DialogID.EditMaintenance, {
+              params: { type: 'duplicate', maintenanceEntry: entry, itemId: props.currentItemId! },
+              onClose: r => r && refreshList(),
+            })
+        "
+        @delete="entry => deleteEntry(entry.id)"
+        @plan-click="scrollToPlan"
+      />
+    </section>
+
+    <!-- Modals -->
+    <MaintenanceEditModal @changed="refreshList" />
+    <PlanEditModal />
   </section>
 </template>

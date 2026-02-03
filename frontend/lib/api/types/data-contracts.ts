@@ -268,6 +268,8 @@ export interface EntItemEdges {
   location: EntLocation;
   /** MaintenanceEntries holds the value of the maintenance_entries edge. */
   maintenance_entries: EntMaintenanceEntry[];
+  /** MaintenancePlans holds the value of the maintenance_plans edge. */
+  maintenance_plans: EntMaintenancePlan[];
   /** Parent holds the value of the parent edge. */
   parent: EntItem;
   /** Tag holds the value of the tag edge. */
@@ -407,6 +409,8 @@ export interface EntMaintenanceEntry {
   id: string;
   /** ItemID holds the value of the "item_id" field. */
   item_id: string;
+  /** MaintenancePlanID holds the value of the "maintenance_plan_id" field. */
+  maintenance_plan_id: string;
   /** Name holds the value of the "name" field. */
   name: string;
   /** ScheduledDate holds the value of the "scheduled_date" field. */
@@ -416,6 +420,39 @@ export interface EntMaintenanceEntry {
 }
 
 export interface EntMaintenanceEntryEdges {
+  /** Item holds the value of the item edge. */
+  item: EntItem;
+  /** MaintenancePlan holds the value of the maintenance_plan edge. */
+  maintenance_plan: EntMaintenancePlan;
+}
+
+export interface EntMaintenancePlan {
+  /** Active holds the value of the "active" field. */
+  active: boolean;
+  /** Cost holds the value of the "cost" field. */
+  cost: number;
+  /** CreatedAt holds the value of the "created_at" field. */
+  created_at: string;
+  /** Description holds the value of the "description" field. */
+  description: string;
+  /**
+   * Edges holds the relations/edges for other nodes in the graph.
+   * The values are being populated by the MaintenancePlanQuery when eager-loading is set.
+   */
+  edges: EntMaintenancePlanEdges;
+  /** ID of the ent. */
+  id: string;
+  /** IntervalDays holds the value of the "interval_days" field. */
+  interval_days: number;
+  /** Name holds the value of the "name" field. */
+  name: string;
+  /** UpdatedAt holds the value of the "updated_at" field. */
+  updated_at: string;
+}
+
+export interface EntMaintenancePlanEdges {
+  /** Entries holds the value of the entries edge. */
+  entries: EntMaintenanceEntry[];
   /** Item holds the value of the item edge. */
   item: EntItem;
 }
@@ -904,6 +941,8 @@ export interface MaintenanceEntry {
   cost: string;
   description: string;
   id: string;
+  itemId: string;
+  maintenancePlanId: string;
   name: string;
   scheduledDate: Date | string;
 }
@@ -933,9 +972,55 @@ export interface MaintenanceEntryWithDetails {
   description: string;
   id: string;
   itemID: string;
+  itemId: string;
   itemName: string;
+  maintenancePlanId: string;
   name: string;
   scheduledDate: Date | string;
+}
+
+export interface MaintenancePlan {
+  active: boolean;
+  /** @example "0" */
+  cost: string;
+  createdAt: Date | string;
+  description: string;
+  id: string;
+  intervalDays: number;
+  itemId: string;
+  name: string;
+  updatedAt: Date | string;
+}
+
+export interface MaintenancePlanCreate {
+  active: boolean;
+  /**
+   * @min 0
+   * @example "0"
+   */
+  cost: string;
+  /** @maxLength 2500 */
+  description: string;
+  firstScheduledDate: string;
+  /** @min 1 */
+  intervalDays: number;
+  /** @maxLength 255 */
+  name: string;
+}
+
+export interface MaintenancePlanUpdate {
+  active: boolean;
+  /**
+   * @min 0
+   * @example "0"
+   */
+  cost: string;
+  /** @maxLength 2500 */
+  description: string;
+  /** @min 1 */
+  intervalDays: number;
+  /** @maxLength 255 */
+  name: string;
 }
 
 export interface NotifierCreate {

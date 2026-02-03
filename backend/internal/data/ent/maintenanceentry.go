@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/item"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceplan"
 )
 
 // MaintenanceEntry is the model entity for the MaintenanceEntry schema.
@@ -25,6 +26,8 @@ type MaintenanceEntry struct {
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// ItemID holds the value of the "item_id" field.
 	ItemID uuid.UUID `json:"item_id,omitempty"`
+	// MaintenancePlanID holds the value of the "maintenance_plan_id" field.
+	MaintenancePlanID uuid.UUID `json:"maintenance_plan_id,omitempty"`
 	// Date holds the value of the "date" field.
 	Date time.Time `json:"date,omitempty"`
 	// ScheduledDate holds the value of the "scheduled_date" field.
@@ -45,9 +48,11 @@ type MaintenanceEntry struct {
 type MaintenanceEntryEdges struct {
 	// Item holds the value of the item edge.
 	Item *Item `json:"item,omitempty"`
+	// MaintenancePlan holds the value of the maintenance_plan edge.
+	MaintenancePlan *MaintenancePlan `json:"maintenance_plan,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [2]bool
 }
 
 // ItemOrErr returns the Item value or an error if the edge
@@ -61,6 +66,17 @@ func (e MaintenanceEntryEdges) ItemOrErr() (*Item, error) {
 	return nil, &NotLoadedError{edge: "item"}
 }
 
+// MaintenancePlanOrErr returns the MaintenancePlan value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e MaintenanceEntryEdges) MaintenancePlanOrErr() (*MaintenancePlan, error) {
+	if e.MaintenancePlan != nil {
+		return e.MaintenancePlan, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: maintenanceplan.Label}
+	}
+	return nil, &NotLoadedError{edge: "maintenance_plan"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*MaintenanceEntry) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
@@ -72,7 +88,7 @@ func (*MaintenanceEntry) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullString)
 		case maintenanceentry.FieldCreatedAt, maintenanceentry.FieldUpdatedAt, maintenanceentry.FieldDate, maintenanceentry.FieldScheduledDate:
 			values[i] = new(sql.NullTime)
-		case maintenanceentry.FieldID, maintenanceentry.FieldItemID:
+		case maintenanceentry.FieldID, maintenanceentry.FieldItemID, maintenanceentry.FieldMaintenancePlanID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -112,6 +128,12 @@ func (_m *MaintenanceEntry) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field item_id", values[i])
 			} else if value != nil {
 				_m.ItemID = *value
+			}
+		case maintenanceentry.FieldMaintenancePlanID:
+			if value, ok := values[i].(*uuid.UUID); !ok {
+				return fmt.Errorf("unexpected type %T for field maintenance_plan_id", values[i])
+			} else if value != nil {
+				_m.MaintenancePlanID = *value
 			}
 		case maintenanceentry.FieldDate:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -161,6 +183,11 @@ func (_m *MaintenanceEntry) QueryItem() *ItemQuery {
 	return NewMaintenanceEntryClient(_m.config).QueryItem(_m)
 }
 
+// QueryMaintenancePlan queries the "maintenance_plan" edge of the MaintenanceEntry entity.
+func (_m *MaintenanceEntry) QueryMaintenancePlan() *MaintenancePlanQuery {
+	return NewMaintenanceEntryClient(_m.config).QueryMaintenancePlan(_m)
+}
+
 // Update returns a builder for updating this MaintenanceEntry.
 // Note that you need to call MaintenanceEntry.Unwrap() before calling this method if this MaintenanceEntry
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -192,6 +219,9 @@ func (_m *MaintenanceEntry) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("item_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ItemID))
+	builder.WriteString(", ")
+	builder.WriteString("maintenance_plan_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.MaintenancePlanID))
 	builder.WriteString(", ")
 	builder.WriteString("date=")
 	builder.WriteString(_m.Date.Format(time.ANSIC))

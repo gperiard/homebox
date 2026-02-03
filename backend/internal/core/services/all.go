@@ -12,6 +12,7 @@ type AllServices struct {
 	Items             *ItemService
 	BackgroundService *BackgroundService
 	Currencies        *currencies.CurrencyRegistry
+	MaintenancePlan   *MaintenancePlanService
 }
 
 type OptionsFunc func(*options)
@@ -63,5 +64,6 @@ func New(repos *repo.AllRepos, opts ...OptionsFunc) *AllServices {
 		},
 		BackgroundService: &BackgroundService{repos, Latest{}},
 		Currencies:        currencies.NewCurrencyService(options.currencies),
+		MaintenancePlan:   &MaintenancePlanService{repo: repos},
 	}
 }

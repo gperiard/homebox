@@ -9,6 +9,7 @@ homebox.db-wal
 .DS_Store
 test-mailer.json
 node_modules
+.worktrees
 
 *.venv
 # If you prefer the allow list template instead of the deny list, see community template:
@@ -67,3 +68,6 @@ frontend/test-results/
 frontend/playwright-report/
 frontend/blob-report/
 frontend/playwright/.cache/
+
+# GSD Planning (local development workflow)
+.planning/

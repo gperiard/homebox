@@ -21,6 +21,8 @@ const (
 	FieldUpdatedAt = "updated_at"
 	// FieldItemID holds the string denoting the item_id field in the database.
 	FieldItemID = "item_id"
+	// FieldMaintenancePlanID holds the string denoting the maintenance_plan_id field in the database.
+	FieldMaintenancePlanID = "maintenance_plan_id"
 	// FieldDate holds the string denoting the date field in the database.
 	FieldDate = "date"
 	// FieldScheduledDate holds the string denoting the scheduled_date field in the database.
@@ -33,6 +35,8 @@ const (
 	FieldCost = "cost"
 	// EdgeItem holds the string denoting the item edge name in mutations.
 	EdgeItem = "item"
+	// EdgeMaintenancePlan holds the string denoting the maintenance_plan edge name in mutations.
+	EdgeMaintenancePlan = "maintenance_plan"
 	// Table holds the table name of the maintenanceentry in the database.
 	Table = "maintenance_entries"
 	// ItemTable is the table that holds the item relation/edge.
@@ -42,6 +46,13 @@ const (
 	ItemInverseTable = "items"
 	// ItemColumn is the table column denoting the item relation/edge.
 	ItemColumn = "item_id"
+	// MaintenancePlanTable is the table that holds the maintenance_plan relation/edge.
+	MaintenancePlanTable = "maintenance_entries"
+	// MaintenancePlanInverseTable is the table name for the MaintenancePlan entity.
+	// It exists in this package in order to avoid circular dependency with the "maintenanceplan" package.
+	MaintenancePlanInverseTable = "maintenance_plans"
+	// MaintenancePlanColumn is the table column denoting the maintenance_plan relation/edge.
+	MaintenancePlanColumn = "maintenance_plan_id"
 )
 
 // Columns holds all SQL columns for maintenanceentry fields.
@@ -50,6 +61,7 @@ var Columns = []string{
 	FieldCreatedAt,
 	FieldUpdatedAt,
 	FieldItemID,
+	FieldMaintenancePlanID,
 	FieldDate,
 	FieldScheduledDate,
 	FieldName,
@@ -107,6 +119,11 @@ func ByItemID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldItemID, opts...).ToFunc()
 }
 
+// ByMaintenancePlanID orders the results by the maintenance_plan_id field.
+func ByMaintenancePlanID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMaintenancePlanID, opts...).ToFunc()
+}
+
 // ByDate orders the results by the date field.
 func ByDate(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDate, opts...).ToFunc()
@@ -138,10 +155,24 @@ func ByItemField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newItemStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByMaintenancePlanField orders the results by maintenance_plan field.
+func ByMaintenancePlanField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newMaintenancePlanStep(), sql.OrderByField(field, opts...))
+	}
+}
 func newItemStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ItemInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, ItemTable, ItemColumn),
+	)
+}
+func newMaintenancePlanStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(MaintenancePlanInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, MaintenancePlanTable, MaintenancePlanColumn),
 	)
 }

@@ -119,6 +119,7 @@ func (Item) Edges() []ent.Edge {
 			Unique(),
 		owned("fields", ItemField.Type),
 		owned("maintenance_entries", MaintenanceEntry.Type),
+		owned("maintenance_plans", MaintenancePlan.Type),
 		owned("attachments", Attachment.Type),
 	}
 }

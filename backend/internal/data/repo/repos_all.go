@@ -9,30 +9,39 @@ import (
 
 // AllRepos is a container for all the repository interfaces
 type AllRepos struct {
-	Users         *UserRepository
-	AuthTokens    *TokenRepository
-	Groups        *GroupRepository
-	Locations     *LocationRepository
-	Tags          *TagRepository
-	Items         *ItemsRepository
-	ItemTemplates *ItemTemplatesRepository
-	Attachments   *AttachmentRepo
-	MaintEntry    *MaintenanceEntryRepository
-	Notifiers     *NotifierRepository
+	db               *ent.Client // private field for transaction operations
+	Users            *UserRepository
+	AuthTokens       *TokenRepository
+	Groups           *GroupRepository
+	Locations        *LocationRepository
+	Tags             *TagRepository
+	Items            *ItemsRepository
+	ItemTemplates    *ItemTemplatesRepository
+	Attachments      *AttachmentRepo
+	MaintEntry       *MaintenanceEntryRepository
+	MaintenancePlans *MaintenancePlanRepository
+	Notifiers        *NotifierRepository
 }
 
 func New(db *ent.Client, bus *eventbus.EventBus, storage config.Storage, pubSubConn string, thumbnail config.Thumbnail) *AllRepos {
 	attachments := &AttachmentRepo{db, storage, pubSubConn, thumbnail}
 	return &AllRepos{
-		Users:         &UserRepository{db},
-		AuthTokens:    &TokenRepository{db},
-		Groups:        NewGroupRepository(db),
-		Locations:     &LocationRepository{db, bus},
-		Tags:          &TagRepository{db, bus},
-		Items:         &ItemsRepository{db, bus, attachments},
-		ItemTemplates: &ItemTemplatesRepository{db, bus},
-		Attachments:   attachments,
-		MaintEntry:    &MaintenanceEntryRepository{db},
-		Notifiers:     NewNotifierRepository(db),
+		db:               db,
+		Users:            &UserRepository{db},
+		AuthTokens:       &TokenRepository{db},
+		Groups:           NewGroupRepository(db),
+		Locations:        &LocationRepository{db, bus},
+		Tags:             &TagRepository{db, bus},
+		Items:            &ItemsRepository{db, bus, attachments},
+		ItemTemplates:    &ItemTemplatesRepository{db, bus},
+		Attachments:      attachments,
+		MaintEntry:       &MaintenanceEntryRepository{db},
+		MaintenancePlans: &MaintenancePlanRepository{db, bus},
+		Notifiers:        NewNotifierRepository(db),
 	}
+}
+
+// Db returns the underlying ent client for transaction operations
+func (r *AllRepos) Db() *ent.Client {
+	return r.db
 }

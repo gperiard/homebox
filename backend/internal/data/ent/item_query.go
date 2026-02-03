@@ -19,6 +19,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/location"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceplan"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 )
@@ -37,6 +38,7 @@ type ItemQuery struct {
 	withLocation           *LocationQuery
 	withFields             *ItemFieldQuery
 	withMaintenanceEntries *MaintenanceEntryQuery
+	withMaintenancePlans   *MaintenancePlanQuery
 	withAttachments        *AttachmentQuery
 	withFKs                bool
 	// intermediate query (i.e. traversal path).
@@ -222,6 +224,28 @@ func (_q *ItemQuery) QueryMaintenanceEntries() *MaintenanceEntryQuery {
 			sqlgraph.From(item.Table, item.FieldID, selector),
 			sqlgraph.To(maintenanceentry.Table, maintenanceentry.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, item.MaintenanceEntriesTable, item.MaintenanceEntriesColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryMaintenancePlans chains the current query on the "maintenance_plans" edge.
+func (_q *ItemQuery) QueryMaintenancePlans() *MaintenancePlanQuery {
+	query := (&MaintenancePlanClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(item.Table, item.FieldID, selector),
+			sqlgraph.To(maintenanceplan.Table, maintenanceplan.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, item.MaintenancePlansTable, item.MaintenancePlansColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -450,6 +474,7 @@ func (_q *ItemQuery) Clone() *ItemQuery {
 		withLocation:           _q.withLocation.Clone(),
 		withFields:             _q.withFields.Clone(),
 		withMaintenanceEntries: _q.withMaintenanceEntries.Clone(),
+		withMaintenancePlans:   _q.withMaintenancePlans.Clone(),
 		withAttachments:        _q.withAttachments.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
@@ -531,6 +556,17 @@ func (_q *ItemQuery) WithMaintenanceEntries(opts ...func(*MaintenanceEntryQuery)
 		opt(query)
 	}
 	_q.withMaintenanceEntries = query
+	return _q
+}
+
+// WithMaintenancePlans tells the query-builder to eager-load the nodes that are connected to
+// the "maintenance_plans" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ItemQuery) WithMaintenancePlans(opts ...func(*MaintenancePlanQuery)) *ItemQuery {
+	query := (&MaintenancePlanClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withMaintenancePlans = query
 	return _q
 }
 
@@ -624,7 +660,7 @@ func (_q *ItemQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Item, e
 		nodes       = []*Item{}
 		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
-		loadedTypes = [8]bool{
+		loadedTypes = [9]bool{
 			_q.withGroup != nil,
 			_q.withParent != nil,
 			_q.withChildren != nil,
@@ -632,6 +668,7 @@ func (_q *ItemQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Item, e
 			_q.withLocation != nil,
 			_q.withFields != nil,
 			_q.withMaintenanceEntries != nil,
+			_q.withMaintenancePlans != nil,
 			_q.withAttachments != nil,
 		}
 	)
@@ -702,6 +739,13 @@ func (_q *ItemQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Item, e
 		if err := _q.loadMaintenanceEntries(ctx, query, nodes,
 			func(n *Item) { n.Edges.MaintenanceEntries = []*MaintenanceEntry{} },
 			func(n *Item, e *MaintenanceEntry) { n.Edges.MaintenanceEntries = append(n.Edges.MaintenanceEntries, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withMaintenancePlans; query != nil {
+		if err := _q.loadMaintenancePlans(ctx, query, nodes,
+			func(n *Item) { n.Edges.MaintenancePlans = []*MaintenancePlan{} },
+			func(n *Item, e *MaintenancePlan) { n.Edges.MaintenancePlans = append(n.Edges.MaintenancePlans, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -959,6 +1003,37 @@ func (_q *ItemQuery) loadMaintenanceEntries(ctx context.Context, query *Maintena
 		node, ok := nodeids[fk]
 		if !ok {
 			return fmt.Errorf(`unexpected referenced foreign-key "item_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *ItemQuery) loadMaintenancePlans(ctx context.Context, query *MaintenancePlanQuery, nodes []*Item, init func(*Item), assign func(*Item, *MaintenancePlan)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Item)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	query.withFKs = true
+	query.Where(predicate.MaintenancePlan(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(item.MaintenancePlansColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.item_maintenance_plans
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "item_maintenance_plans" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "item_maintenance_plans" returned %v for node %v`, *fk, n.ID)
 		}
 		assign(node, n)
 	}

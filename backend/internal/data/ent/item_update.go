@@ -18,6 +18,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/location"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceplan"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/predicate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 )
@@ -564,6 +565,21 @@ func (_u *ItemUpdate) AddMaintenanceEntries(v ...*MaintenanceEntry) *ItemUpdate 
 	return _u.AddMaintenanceEntryIDs(ids...)
 }
 
+// AddMaintenancePlanIDs adds the "maintenance_plans" edge to the MaintenancePlan entity by IDs.
+func (_u *ItemUpdate) AddMaintenancePlanIDs(ids ...uuid.UUID) *ItemUpdate {
+	_u.mutation.AddMaintenancePlanIDs(ids...)
+	return _u
+}
+
+// AddMaintenancePlans adds the "maintenance_plans" edges to the MaintenancePlan entity.
+func (_u *ItemUpdate) AddMaintenancePlans(v ...*MaintenancePlan) *ItemUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddMaintenancePlanIDs(ids...)
+}
+
 // AddAttachmentIDs adds the "attachments" edge to the Attachment entity by IDs.
 func (_u *ItemUpdate) AddAttachmentIDs(ids ...uuid.UUID) *ItemUpdate {
 	_u.mutation.AddAttachmentIDs(ids...)
@@ -684,6 +700,27 @@ func (_u *ItemUpdate) RemoveMaintenanceEntries(v ...*MaintenanceEntry) *ItemUpda
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveMaintenanceEntryIDs(ids...)
+}
+
+// ClearMaintenancePlans clears all "maintenance_plans" edges to the MaintenancePlan entity.
+func (_u *ItemUpdate) ClearMaintenancePlans() *ItemUpdate {
+	_u.mutation.ClearMaintenancePlans()
+	return _u
+}
+
+// RemoveMaintenancePlanIDs removes the "maintenance_plans" edge to MaintenancePlan entities by IDs.
+func (_u *ItemUpdate) RemoveMaintenancePlanIDs(ids ...uuid.UUID) *ItemUpdate {
+	_u.mutation.RemoveMaintenancePlanIDs(ids...)
+	return _u
+}
+
+// RemoveMaintenancePlans removes "maintenance_plans" edges to MaintenancePlan entities.
+func (_u *ItemUpdate) RemoveMaintenancePlans(v ...*MaintenancePlan) *ItemUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveMaintenancePlanIDs(ids...)
 }
 
 // ClearAttachments clears all "attachments" edges to the Attachment entity.
@@ -1188,6 +1225,51 @@ func (_u *ItemUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(maintenanceentry.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.MaintenancePlansCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   item.MaintenancePlansTable,
+			Columns: []string{item.MaintenancePlansColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(maintenanceplan.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedMaintenancePlansIDs(); len(nodes) > 0 && !_u.mutation.MaintenancePlansCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   item.MaintenancePlansTable,
+			Columns: []string{item.MaintenancePlansColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(maintenanceplan.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.MaintenancePlansIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   item.MaintenancePlansTable,
+			Columns: []string{item.MaintenancePlansColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(maintenanceplan.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1789,6 +1871,21 @@ func (_u *ItemUpdateOne) AddMaintenanceEntries(v ...*MaintenanceEntry) *ItemUpda
 	return _u.AddMaintenanceEntryIDs(ids...)
 }
 
+// AddMaintenancePlanIDs adds the "maintenance_plans" edge to the MaintenancePlan entity by IDs.
+func (_u *ItemUpdateOne) AddMaintenancePlanIDs(ids ...uuid.UUID) *ItemUpdateOne {
+	_u.mutation.AddMaintenancePlanIDs(ids...)
+	return _u
+}
+
+// AddMaintenancePlans adds the "maintenance_plans" edges to the MaintenancePlan entity.
+func (_u *ItemUpdateOne) AddMaintenancePlans(v ...*MaintenancePlan) *ItemUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddMaintenancePlanIDs(ids...)
+}
+
 // AddAttachmentIDs adds the "attachments" edge to the Attachment entity by IDs.
 func (_u *ItemUpdateOne) AddAttachmentIDs(ids ...uuid.UUID) *ItemUpdateOne {
 	_u.mutation.AddAttachmentIDs(ids...)
@@ -1909,6 +2006,27 @@ func (_u *ItemUpdateOne) RemoveMaintenanceEntries(v ...*MaintenanceEntry) *ItemU
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveMaintenanceEntryIDs(ids...)
+}
+
+// ClearMaintenancePlans clears all "maintenance_plans" edges to the MaintenancePlan entity.
+func (_u *ItemUpdateOne) ClearMaintenancePlans() *ItemUpdateOne {
+	_u.mutation.ClearMaintenancePlans()
+	return _u
+}
+
+// RemoveMaintenancePlanIDs removes the "maintenance_plans" edge to MaintenancePlan entities by IDs.
+func (_u *ItemUpdateOne) RemoveMaintenancePlanIDs(ids ...uuid.UUID) *ItemUpdateOne {
+	_u.mutation.RemoveMaintenancePlanIDs(ids...)
+	return _u
+}
+
+// RemoveMaintenancePlans removes "maintenance_plans" edges to MaintenancePlan entities.
+func (_u *ItemUpdateOne) RemoveMaintenancePlans(v ...*MaintenancePlan) *ItemUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveMaintenancePlanIDs(ids...)
 }
 
 // ClearAttachments clears all "attachments" edges to the Attachment entity.
@@ -2443,6 +2561,51 @@ func (_u *ItemUpdateOne) sqlSave(ctx context.Context) (_node *Item, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(maintenanceentry.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.MaintenancePlansCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   item.MaintenancePlansTable,
+			Columns: []string{item.MaintenancePlansColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(maintenanceplan.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedMaintenancePlansIDs(); len(nodes) > 0 && !_u.mutation.MaintenancePlansCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   item.MaintenancePlansTable,
+			Columns: []string{item.MaintenancePlansColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(maintenanceplan.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.MaintenancePlansIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   item.MaintenancePlansTable,
+			Columns: []string{item.MaintenancePlansColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(maintenanceplan.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

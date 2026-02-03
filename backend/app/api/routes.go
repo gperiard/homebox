@@ -164,6 +164,13 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Get("/items/{id}/maintenance", chain.ToHandlerFunc(v1Ctrl.HandleMaintenanceLogGet(), userMW...))
 		r.Post("/items/{id}/maintenance", chain.ToHandlerFunc(v1Ctrl.HandleMaintenanceEntryCreate(), userMW...))
 
+		// Item maintenance plan endpoints
+		r.Get("/items/{id}/maintenance/plans", chain.ToHandlerFunc(v1Ctrl.HandleMaintenancePlansGetAll(), userMW...))
+		r.Post("/items/{id}/maintenance/plans", chain.ToHandlerFunc(v1Ctrl.HandleMaintenancePlanCreate(), userMW...))
+		r.Get("/items/{id}/maintenance/plans/{planId}", chain.ToHandlerFunc(v1Ctrl.HandleMaintenancePlanGet(), userMW...))
+		r.Patch("/items/{id}/maintenance/plans/{planId}", chain.ToHandlerFunc(v1Ctrl.HandleMaintenancePlanUpdate(), userMW...))
+		r.Delete("/items/{id}/maintenance/plans/{planId}", chain.ToHandlerFunc(v1Ctrl.HandleMaintenancePlanDelete(), userMW...))
+
 		r.Get("/assets/{id}", chain.ToHandlerFunc(v1Ctrl.HandleAssetGet(), userMW...))
 
 		// Item Templates

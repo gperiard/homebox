@@ -21,6 +21,7 @@ func (MaintenanceEntry) Mixin() []ent.Mixin {
 func (MaintenanceEntry) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("item_id", uuid.UUID{}),
+		field.UUID("maintenance_plan_id", uuid.UUID{}).Optional(),
 		field.Time("date").
 			Optional(),
 		field.Time("scheduled_date").
@@ -43,6 +44,10 @@ func (MaintenanceEntry) Edges() []ent.Edge {
 			Field("item_id").
 			Ref("maintenance_entries").
 			Required().
+			Unique(),
+		edge.From("maintenance_plan", MaintenancePlan.Type).
+			Field("maintenance_plan_id").
+			Ref("entries").
 			Unique(),
 	}
 }
