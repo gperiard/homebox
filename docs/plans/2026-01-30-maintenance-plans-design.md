@@ -13,8 +13,11 @@ Maintenance Plans enable automated recurring maintenance scheduling for items. W
 - As a user, I want to set up recurring maintenance for my items (e.g., "change air filter every 90 days")
 - As a user, when I complete a maintenance task, I want the next occurrence automatically scheduled
 - As a user, I want the next maintenance date calculated from when I actually completed the task (rolling schedule)
-- As a user, I want to pause and resume maintenance plans without deleting them
 - As a user, I want to see which maintenance entries were auto-generated vs manually created
+- As a user, I want to create manual maintenance entries in addition to maintenance plans
+- As a user, I want to set a default cost on a maintenance plan so generated entries have the cost pre-filled
+- As a user, I want to create multiple maintenance plans for a single item (e.g., "oil change every 5000 miles" and "tire rotation every 10000 miles")
+- As a user, I want to delete a maintenance plan without losing my completed maintenance history
 
 ## Goals
 
@@ -44,6 +47,8 @@ func (MaintenancePlan) Fields() []ent.Field {
             Optional(),
         field.Int("interval_days").
             Positive(),
+        field.Float("cost").
+            Default(0.0),
         field.Bool("active").
             Default(true),
     }
@@ -53,16 +58,16 @@ func (MaintenancePlan) Edges() []ent.Edge {
     return []ent.Edge{
         edge.From("item", Item.Type).
             Field("item_id").
-            Ref("maintenance_plan").
-            Required().
-            Unique(),
+            Ref("maintenance_plans").
+            Required(),
     }
 }
 ```
 
 **Key Points:**
-- One plan per item (enforced by unique edge)
+- Multiple plans per item supported (e.g., different maintenance types)
 - `interval_days` stored as integer for simple date math
+- `cost` field cascades to generated maintenance entries
 - `active` flag controls auto-generation (false = paused)
 - Includes BaseMixin (id, created_at, updated_at)
 
@@ -112,7 +117,7 @@ If no duplicate found:
     - completedDate = null
     - name = plan.name
     - description = plan.description
-    - cost = 0.0
+    - cost = plan.cost
 ```
 
 ### Implementation Location
@@ -132,10 +137,11 @@ The existing maintenance entry update handler calls this service after successfu
 ### New Endpoints
 
 ```
-POST   /api/v1/items/{id}/maintenance/plan
-GET    /api/v1/items/{id}/maintenance/plan
-PATCH  /api/v1/items/{id}/maintenance/plan
-DELETE /api/v1/items/{id}/maintenance/plan
+POST   /api/v1/items/{id}/maintenance/plans
+GET    /api/v1/items/{id}/maintenance/plans
+GET    /api/v1/items/{id}/maintenance/plans/{planId}
+PATCH  /api/v1/items/{id}/maintenance/plans/{planId}
+DELETE /api/v1/items/{id}/maintenance/plans/{planId}
 ```
 
 #### POST Create Plan
@@ -146,6 +152,7 @@ DELETE /api/v1/items/{id}/maintenance/plan
   "name": "Air Filter Replacement",
   "description": "Replace HVAC air filter",
   "intervalDays": 90,
+  "cost": 25.99,
   "active": true,
   "firstScheduledDate": "2026-02-01"
 }
@@ -159,15 +166,35 @@ DELETE /api/v1/items/{id}/maintenance/plan
   "name": "Air Filter Replacement",
   "description": "Replace HVAC air filter",
   "intervalDays": 90,
+  "cost": 25.99,
   "active": true,
   "createdAt": "2026-01-30T10:00:00Z",
   "updatedAt": "2026-01-30T10:00:00Z"
 }
 ```
 
-Creates both the plan and the first scheduled maintenance entry.
+Creates both the plan and the first scheduled maintenance entry (with the plan's cost).
 
-#### GET Retrieve Plan
+#### GET List Plans
+
+**Response:** 200 OK
+```json
+[
+  {
+    "id": "uuid",
+    "itemId": "uuid",
+    "name": "Air Filter Replacement",
+    "description": "Replace HVAC air filter",
+    "intervalDays": 90,
+    "cost": 25.99,
+    "active": true,
+    "createdAt": "2026-01-30T10:00:00Z",
+    "updatedAt": "2026-01-30T10:00:00Z"
+  }
+]
+```
+
+#### GET Retrieve Single Plan
 
 **Response:** 200 OK (same as POST response) or 404 Not Found
 
@@ -178,6 +205,7 @@ Creates both the plan and the first scheduled maintenance entry.
 {
   "name": "Air Filter Change",
   "intervalDays": 120,
+  "cost": 29.99,
   "active": false
 }
 ```
@@ -185,8 +213,8 @@ Creates both the plan and the first scheduled maintenance entry.
 **Response:** 200 OK (updated plan)
 
 **Behavior:**
-- Updating `intervalDays` does NOT affect existing scheduled entries
-- New interval applies to future generations only
+- Updating `intervalDays` or `cost` does NOT affect existing scheduled entries
+- New values apply to future generated entries only
 - Toggling `active` to false stops future auto-generation
 
 #### DELETE Delete Plan
@@ -194,9 +222,10 @@ Creates both the plan and the first scheduled maintenance entry.
 **Response:** 204 No Content
 
 **Behavior:**
-- Deletes the plan
-- Sets `maintenance_plan_id` to null on all associated entries (orphan them)
-- Does NOT delete maintenance entries
+- Deletes the plan only
+- Sets `maintenance_plan_id` to null on all associated entries (orphans them)
+- Does NOT delete any maintenance entries (both completed and scheduled entries are preserved)
+- Previously completed maintenances remain in history as regular entries
 
 ### Modified Endpoint
 
@@ -212,12 +241,13 @@ After successful update, if `completedDate` was set, call `MaintenancePlanServic
 
 1. **MaintenancePlanCard.vue** - Display plan summary
    - Plan name, interval display, active status
+   - Cost display (if set)
    - Toggle switch for active/inactive
    - Edit and Delete actions
    - "Next scheduled" date badge
 
 2. **MaintenancePlanModal.vue** - Create/edit dialog
-   - Form: name, description, interval, active
+   - Form: name, description, interval, cost, active
    - Interval dropdown with presets:
      - Weekly (7 days)
      - Monthly (30 days)
@@ -225,6 +255,7 @@ After successful update, if `completedDate` was set, call `MaintenancePlanServic
      - Semi-Annual (180 days)
      - Annual (365 days)
      - Custom (number input)
+   - Cost input field (currency, optional)
    - First scheduled date picker (create only)
 
 ### UI Integration
@@ -234,17 +265,33 @@ Location: `/item/{id}/index/maintenance.vue`
 Layout:
 ```
 ┌─────────────────────────────────────┐
-│ Maintenance Plan (if exists)        │
-│   🔄 Air Filter Change              │
-│   Every 90 days • Active            │
-│   Next: Feb 15, 2026                │
-│   [Edit] [Delete]                   │
+│ Maintenance Plans                   │
+│   + Add Maintenance Plan            │
+│ ┌─────────────────────────────────┐ │
+│ │ 🔄 Air Filter Change            │ │
+│ │ Every 90 days • $25.99 • Active │ │
+│ │ Next: Feb 15, 2026              │ │
+│ │ [Edit] [Delete]                 │ │
+│ └─────────────────────────────────┘ │
+│ ┌─────────────────────────────────┐ │
+│ │ 🔄 Belt Inspection              │ │
+│ │ Every 365 days • Active         │ │
+│ │ Next: Jan 30, 2027              │ │
+│ │ [Edit] [Delete]                 │ │
+│ └─────────────────────────────────┘ │
 ├─────────────────────────────────────┤
 │ Maintenance History                 │
-│   + Schedule Maintenance            │
-│   [Entry list...]                   │
+│   + Schedule Manual Maintenance     │
+│   [Entry list - both plan-generated │
+│    and manual entries combined]     │
 └─────────────────────────────────────┘
 ```
+
+**Key Points:**
+- Multiple maintenance plans displayed in a list
+- Manual maintenance entries coexist with plan-generated entries in history
+- Plan-generated entries show plan badge/icon for identification
+- Deleting a plan preserves all historical entries (completed and scheduled)
 
 ### Visual Indicators
 
@@ -255,14 +302,17 @@ Layout:
 ### API Integration
 
 ```typescript
-// Fetch plan on page load
-const { data: plan } = await api.items.maintenancePlan.get(itemId);
+// Fetch all plans for item on page load
+const { data: plans } = await api.items.maintenancePlans.getAll(itemId);
 
 // Create plan
-await api.items.maintenancePlan.create(itemId, planData);
+await api.items.maintenancePlans.create(itemId, planData);
 
 // Toggle active
-await api.items.maintenancePlan.update(itemId, { active: !plan.active });
+await api.items.maintenancePlans.update(itemId, planId, { active: !plan.active });
+
+// Delete plan (entries preserved)
+await api.items.maintenancePlans.delete(itemId, planId);
 
 // WebSocket: listen for 'maintenance.plan.mutation' events
 ```
@@ -271,18 +321,19 @@ await api.items.maintenancePlan.update(itemId, { active: !plan.active });
 
 ### Edge Cases
 
-1. **Plan exists, item deleted** - Cascade delete maintenance plan
-2. **Multiple rapid completions** - Duplicate prevention check (±7 day window)
+1. **Plan exists, item deleted** - Cascade delete all maintenance plans for item
+2. **Multiple rapid completions** - Duplicate prevention check (±7 day window) per plan
 3. **Completing future entries** - Allow, generate next from actual completion date
 4. **Manual entries mixed with plan entries** - Both coexist, manual entries don't trigger generation
-5. **Interval update** - Existing entries unchanged, new interval for future generations
+5. **Interval/cost update** - Existing entries unchanged, new values for future generations only
 6. **Inactive plan completion** - Existing entry can be completed, but won't generate next
+7. **Plan deletion** - Plan removed, all associated entries orphaned (maintenance_plan_id set to null), entries preserved in history
+8. **Multiple plans per item** - Each plan operates independently, generates its own entry chain
 
 ### HTTP Error Codes
 
-- `400 Bad Request` - Invalid interval (must be > 0)
+- `400 Bad Request` - Invalid interval (must be > 0) or invalid cost (must be >= 0)
 - `404 Not Found` - Item or plan doesn't exist
-- `409 Conflict` - Plan already exists for item
 - `422 Unprocessable Entity` - Validation errors
 - `500 Internal Server Error` - Database/generation failures
 
@@ -304,12 +355,15 @@ CREATE TABLE maintenance_plans (
     name TEXT NOT NULL,
     description TEXT,
     interval_days INTEGER NOT NULL CHECK(interval_days > 0),
+    cost REAL NOT NULL DEFAULT 0.0,
     active INTEGER NOT NULL DEFAULT 1,
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL,
-    FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE CASCADE,
-    UNIQUE(item_id)
+    FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE CASCADE
 );
+
+-- Index for efficient lookup of plans by item
+CREATE INDEX idx_maintenance_plans_item_id ON maintenance_plans(item_id);
 
 -- Add maintenance_plan_id to maintenance_entries
 ALTER TABLE maintenance_entries
@@ -331,12 +385,15 @@ CREATE TABLE maintenance_plans (
     name VARCHAR(255) NOT NULL,
     description VARCHAR(2500),
     interval_days INTEGER NOT NULL CHECK(interval_days > 0),
+    cost DOUBLE PRECISION NOT NULL DEFAULT 0.0,
     active BOOLEAN NOT NULL DEFAULT true,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL,
-    FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE CASCADE,
-    UNIQUE(item_id)
+    FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE CASCADE
 );
+
+-- Index for efficient lookup of plans by item
+CREATE INDEX idx_maintenance_plans_item_id ON maintenance_plans(item_id);
 
 -- Add maintenance_plan_id to maintenance_entries
 ALTER TABLE maintenance_entries
@@ -365,26 +422,30 @@ WHERE completed_date IS NULL;
 
 ### Manual Testing Checklist
 
-- [ ] Create plan for item
-- [ ] Verify first entry created automatically
-- [ ] Complete first entry, verify next entry generated
+- [ ] Create plan for item with cost
+- [ ] Verify first entry created automatically with plan's cost
+- [ ] Complete first entry, verify next entry generated with plan's cost
 - [ ] Toggle plan inactive, complete entry, verify no generation
 - [ ] Toggle plan active again, complete entry, verify generation resumes
 - [ ] Update plan interval, verify next generation uses new interval
-- [ ] Delete plan, verify entries remain but orphaned
+- [ ] Update plan cost, verify next generation uses new cost
+- [ ] Delete plan, verify all entries remain (both completed and scheduled)
+- [ ] Verify deleted plan's entries show as regular entries (orphaned)
+- [ ] Create multiple plans for same item
+- [ ] Verify each plan generates its own entries independently
 - [ ] Create manual entry, complete it, verify no auto-generation
-- [ ] Complete multiple historical entries rapidly, verify only one next entry
+- [ ] Complete multiple historical entries rapidly, verify only one next entry per plan
 
 ## Future Enhancements
 
 Not in MVP, but schema supports:
 
 - Template-based plans (apply same plan to multiple items)
-- Multiple plans per item (different maintenance types)
 - Advanced intervals (calendar-aware: "first Monday of month")
 - Notification/reminder system for upcoming maintenance
 - Maintenance plan statistics and history tracking
 - Bulk plan operations (apply to all items with tag)
+- Cost tracking reports across all maintenance
 
 ## Implementation Checklist
 
